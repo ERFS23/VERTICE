@@ -265,6 +265,27 @@
   });
   // texto pra colar no CarrosseIA: sem travessão e sem a sugestão visual (que viraria texto do card)
   const slidesTxt = (r, comVisual) => r.slides.map(s => `Slide ${s.n}: ${s.titulo}\n${s.texto}${comVisual && s.visual ? `\nImagem: ${s.visual}` : ''}`).join('\n\n');
+  // prompt pra colar numa conversa do Claude: a skill/conector de carrossel monta as artes no estilo salvo do criador
+  const semTrav = t => String(t || '').replace(/\s*[—–]\s*/g, ', ');
+  const promptCarrossel = r => {
+    const A = window.NDA, p = (A && A.st && A.st.profile) || {}, S = X.toolState('carrossel') || {};
+    const handle = String(p.handle || '').trim().replace(/^@?/, '@');
+    const sl = r.slides.map(s => `Slide ${s.n}${s.n === 1 ? ' (capa)' : s.n === r.slides.length ? ' (fechamento)' : ''}\nTítulo: ${semTrav(s.titulo)}${s.texto ? `\nApoio: ${semTrav(s.texto)}` : ''}${s.visual ? `\nReferência visual (não escrever no card): ${semTrav(s.visual)}` : ''}`).join('\n\n');
+    return `Crie este carrossel do Instagram no meu estilo, usando a minha skill de carrosséis e o meu modelo salvo (cores, fontes, tamanho do texto e @). Se eu tiver um modelo padrão, use ele sem me perguntar cor, fonte ou tamanho.
+
+Regras:
+- Use exatamente os ${r.slides.length} slides abaixo, nesta ordem. Não reescreva, não junte e não corte slides.
+- O título vai em destaque e o apoio como texto de apoio do card.
+- A "referência visual" é só orientação de imagem ou layout: não escreva ela no card.
+- Sem travessão em nenhum texto.${handle !== '@' ? `\n- Meu @ na arte: ${handle}` : ''}${S.tema ? `\n- Tema: ${semTrav(X.str(S.tema, 300))}` : ''}${r.objetivo ? `\n- Objetivo do post: ${r.objetivo}` : ''}
+- Antes de criar, me pergunte só o que faltar (por exemplo, como eu quero a capa) e me diga o custo em créditos.
+
+SLIDES
+
+${sl}${r.legenda ? `\n\nLEGENDA (para o post, não vai nas artes)\n\n${r.legenda}${r.hashtags.length ? '\n\n' + r.hashtags.join(' ') : ''}` : ''}
+
+No fim, me entregue o link do carrossel pronto.`;
+  };
   function carrosselOut(r) {
     const PN = { gancho: 'Gancho', valor: 'Valor', resumo: 'Resumo', cta: 'Resumo e pedido' };
     const slides = r.slides.map(s => `<div class="kc-slide ${esc(s.papel)}"><div class="eyebrow">${s.n} · ${esc(PN[s.papel] || s.papel)}</div><p class="kc-st">${esc(s.titulo)}</p><p class="kc-sx">${esc(s.texto)}</p>${s.visual ? `<p class="kc-sv faint">${esc(s.visual)}</p>` : ''}</div>`).join('');
@@ -278,9 +299,10 @@
       <div class="card kit-sec"><div class="kc-slides">${slides}</div>
         <div class="kit-row"><button type="button" class="btn sm" data-a="copiar-txt" data-txt="${esc(slidesTxt(r))}">${ic('copy', 'sm')} Copiar slides</button>
         <button type="button" class="btn sm ghost" data-a="copiar-txt" data-txt="${esc(slidesTxt(r, true))}">${ic('copy', 'sm')} Copiar com sugestões visuais</button>
+        <button type="button" class="btn sm" data-a="copiar-txt" data-txt="${esc(promptCarrossel(r))}" title="Prompt com todos os slides pra colar numa conversa do Claude e gerar as artes no seu estilo">${ic('copy', 'sm')} Copiar prompt</button>
         <button type="button" class="btn sm primary" data-a="x-kc-car-salvar">${ic('check', 'sm')} Salvar</button>
         <button type="button" class="btn sm ghost" data-a="x-kc-car-estudio">${ic('estudio', 'sm')} Transformar em Reel no Estúdio</button></div>
-        <p class="kit-hint">Próximo passo: copie os slides e cole no CarrosseIA pra gerar as artes, na mesma ordem.</p>
+        <p class="kit-hint">Próximo passo: toque em Copiar prompt e cole numa conversa do Claude. Sua skill de carrosséis monta as artes no seu estilo, na mesma ordem.</p>
       </div>
       ${r.legenda ? `<div class="card kit-sec"><h3>Legenda</h3>${X.h.dobra(r.legenda)}${X.h.contagem(r.legenda)}
         ${aud.length ? dotList(aud) : '<p class="kit-hint">A conferência sem IA não achou problema na legenda.</p>'}

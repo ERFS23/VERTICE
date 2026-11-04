@@ -100,6 +100,15 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); if (!c) p
   await page.setViewportSize({ width: 390, height: 844 });
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sem rolagem horizontal em 390px');
   await page.screenshot({ path: path.join(__dirname, 'shots/novos-390.png') });
+  // Copiar prompt do carrossel
+  await page.evaluate(() => {
+    const X = window.NDX; window.NDA.st.profile.handle = 'meuperfil';
+    const S = X.toolState('carrossel'); S.tema = 'Erros de contrato';
+    S.res = X.kc.parseCarrossel({ slides: [{ n: 1, papel: 'gancho', titulo: 'O contrato — que te quebra', texto: 'Ninguém lê.', visual: 'foto de contrato' }, { n: 2, papel: 'valor', titulo: 'Cláusula 1', texto: 'Multa' }, { n: 3, papel: 'cta', titulo: 'Salve', texto: 'Siga pra mais' }], legenda: 'Legenda do post', hashtags: ['#direito'], objetivo: 'salvamento' });
+    X.refresh();
+  });
+  const pr = await page.locator('[data-a="copiar-txt"]', { hasText: 'Copiar prompt' }).getAttribute('data-txt');
+  ok(pr && /Slide 1 \(capa\)\nTítulo: O contrato, que te quebra/.test(pr) && /Slide 3 \(fechamento\)/.test(pr) && /@meuperfil/.test(pr) && /não escrever no card\): foto de contrato/.test(pr) && /LEGENDA/.test(pr) && !/—/.test(pr.split('LEGENDA')[0]), 'Copiar prompt monta o prompt com os slides');
   ok(!erros.length, 'sem erro de console: ' + erros.slice(0, 3).join(' | '));
   await b.close();
 })();
