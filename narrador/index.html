@@ -506,6 +506,15 @@ mark.pre{background:var(--bad-soft); color:var(--bad); border-radius:4px; paddin
 .vrow.seg{border-color:var(--amber-line); background:var(--amber-soft); grid-column:1/-1}
 .vrow.seg .k{color:var(--amber-text)}
 @media (max-width: 760px){ .valor{grid-template-columns:minmax(0,1fr)} }
+.txbox{margin-top:12px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--bg2)}
+.txbox .bar{margin:10px 0 0}
+.txlist{display:flex; flex-direction:column; gap:2px; margin-top:8px; max-height:420px; overflow:auto}
+.txrow{display:grid; grid-template-columns:78px minmax(0,1fr); gap:12px; padding:10px 2px; border-bottom:1px solid var(--line)}
+.txrow:last-child{border-bottom:0}
+.txrow .mono{font-size:12px; color:var(--amber-text); padding-top:2px}
+.txrow p{margin:0 0 4px; line-height:1.45}
+.txf{font-size:14.5px; font-weight:600; color:var(--ink)}
+.txv{font-size:13.5px; color:var(--ink2)}
 
 /* ---------- recomendações ---------- */
 .rec{padding:16px; display:flex; flex-direction:column; gap:10px}

@@ -1,0 +1,3 @@
+# pedaços do modelo Whisper (gerados por w/montar.sh, ~96 MB)
+narrador/w/*.wasm
+narrador/w/manifesto.json

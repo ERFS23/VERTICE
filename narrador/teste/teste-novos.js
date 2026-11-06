@@ -45,6 +45,9 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); if (!c) p
   await page.waitForFunction(() => (window.NDA.ui.modal.frames || []).length > 0, null, { timeout: 15000 });
   const fr = await page.evaluate(() => ({ n: window.NDA.ui.modal.frames.length, t: window.NDA.ui.modal.frames.map(f => f.t), dur: window.NDA.ui.modal.draft.duracao }));
   ok(fr.n >= 3 && fr.t[0] < 0.2 && fr.dur === '12', 'vídeo vira quadros ' + JSON.stringify(fr));
+  // a transcrição completa roda sozinha ao subir o vídeo (aqui sem o Whisper nem a IA de cenas): espera terminar
+  await page.waitForFunction(() => window.NDA.ui.modal.tx && !window.NDA.ui.modal.tx.rodando, null, { timeout: 60000 });
+  ok(await page.evaluate(() => !!window.NDA.ui.modal.tx.aviso), 'sem transcritor, avisa e libera o salvar');
   await page.fill('#vf-titulo', 'Poupança não'); await page.fill('#vf-seguidores', '10 mil'); await page.fill('#vf-views', '200 mil');
   await page.evaluate(() => window.__respostas.push({ json: { veredito: 'Inversão de crença', fatores: [{ area: 'gancho', peso: 5, porque: 'x' }], gancho: { texto: 'Pare', formula: 'contrária' } } }));
   await page.click('[data-a="salvar-viral"][data-analisar="1"]');

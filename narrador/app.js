@@ -1452,10 +1452,10 @@
         <div class="files">${(M.frames || []).map((f, i) => `<div class="fprev"><img src="${esc(M.frameUrls[i])}" alt="Slide ${i + 1}"><span class="tag mono" style="position:absolute; left:4px; bottom:4px; height:18px; font-size:10px">${i + 1}</span></div>`).join('')}
           ${(M.frames || []).length < 20 ? `<label class="fadd" for="v-slides">${ic('upload')}<span>${(M.frames || []).length ? 'Mais slides' : 'Subir slides'}</span></label>` : ''}<input type="file" id="v-slides" accept="image/png,image/jpeg,image/webp" multiple hidden></div>
         ${(M.frames || []).length ? `<div class="toolbar" style="margin-top:8px"><span class="tag good">${M.frames.length} slides</span>${M.lendoSlides ? '<span class="tag amber">Lendo os slides…</span>' : M.draft.assistido ? '<span class="tag good">Slides lidos</span>' : ''}<button class="btn xs ghost" data-a="rm-video">${ic('x', 'sm')} Tirar slides</button></div>` : ''}</section>` : `<section><div class="eyebrow">Vídeo do Reel (opcional, recomendado)</div>
-        <p class="faint" style="margin:6px 0 10px; font-size:13.5px">Baixe o Reel e suba o arquivo aqui. O app tira quadros do vídeo ao longo do tempo (o primeiro frame, os 3 primeiros segundos e o resto) e a IA "assiste" por eles: enquadramento, texto na tela, cortes, ritmo e prova. O app não ouve o áudio: cole a fala em "Transcrição" (a legenda automática do Instagram ajuda). O vídeo não fica salvo; os quadros valem nesta sessão.</p>
+        <p class="faint" style="margin:6px 0 10px; font-size:13.5px">Baixe o Reel e suba o arquivo aqui. O app tira quadros do vídeo ao longo do tempo (o primeiro frame, os 3 primeiros segundos e o resto) e a IA "assiste" por eles: enquadramento, texto na tela, cortes, ritmo e prova. Ao subir, o app também transcreve a fala com os tempos (roda no seu navegador; na primeira vez baixa o transcritor, cerca de 96 MB) e a IA descreve o que aparece em cada parte. Tudo isso vai pra Transcrição e pra análise. O vídeo não fica salvo; os quadros valem nesta sessão.</p>
         <div class="files">${(M.frames || []).map((f, i) => `<div class="fprev"><img src="${esc(M.frameUrls[i])}" alt="Quadro aos ${f.t.toFixed(1)} s"><span class="tag mono" style="position:absolute; left:4px; bottom:4px; height:18px; font-size:10px">${f.t.toFixed(1)}s</span></div>`).join('')}
           <label class="fadd" for="v-video">${ic('upload')}<span>${M.extraindo ? 'Lendo o vídeo…' : (M.frames || []).length ? 'Trocar vídeo' : 'Subir vídeo'}</span></label><input type="file" id="v-video" accept="video/*" hidden></div>
-        ${(M.frames || []).length ? `<div class="toolbar" style="margin-top:8px"><span class="tag good">${M.frames.length} quadros${M.videoDur ? ' · ' + Math.round(M.videoDur) + ' s' : ''}</span><button class="btn xs ghost" data-a="rm-video">${ic('x', 'sm')} Tirar vídeo</button></div>` : ''}</section>`}
+        ${(M.frames || []).length ? `<div class="toolbar" style="margin-top:8px"><span class="tag good">${M.frames.length} quadros${M.videoDur ? ' · ' + Math.round(M.videoDur) + ' s' : ''}</span><button class="btn xs ghost" data-a="rm-video">${ic('x', 'sm')} Tirar vídeo</button></div>` : ''}${M.videoFile ? txPainelHTML(M) : ''}</section>`}
       <section><div class="eyebrow">Prints do post e do perfil (opcional)</div>
         <p class="faint" style="margin:6px 0 10px; font-size:13.5px">Print do Reel com os números (curtidas, comentários, compartilhamentos, views) e print do topo do perfil de quem postou. A IA lê na hora e preenche @, nome, seguidores, nicho e números. Só a primeira imagem fica guardada, como capa pequena.</p>
         <div class="files">${files.map((f, i) => `<div class="fprev"><img src="${esc(M.urls[i])}" alt="Print ${i + 1}"><button class="btn xs icon-btn" data-a="rm-print" data-i="${i}" aria-label="Remover print ${i + 1}">${ic('x', 'sm')}</button></div>`).join('')}
@@ -1484,8 +1484,8 @@
           <label class="field"><span>Legenda do post</span><textarea id="vf-legenda" data-bind="v.legenda" rows="3">${esc(d.legenda || '')}</textarea></label>
         </div></section>
       <div class="toolbar vform-foot">
-        ${ui.ai === 'on' ? `<button class="btn primary" data-a="salvar-viral" data-analisar="1">${ic('spark', 'sm')} Salvar e analisar</button>` : ''}
-        <button class="btn ${ui.ai === 'on' ? '' : 'primary'}" data-a="salvar-viral">${ic('check', 'sm')} Salvar</button>
+        ${ui.ai === 'on' ? `<button class="btn primary" data-a="salvar-viral" data-analisar="1" ${M.tx && M.tx.rodando ? 'disabled' : ''}>${ic('spark', 'sm')} Salvar e analisar</button>` : ''}
+        <button class="btn ${ui.ai === 'on' ? '' : 'primary'}" data-a="salvar-viral" ${M.tx && M.tx.rodando ? 'disabled' : ''}>${ic('check', 'sm')} Salvar</button>
         <button class="btn ghost" data-a="fechar">Cancelar</button>
         <span class="faint" style="font-size:12.5px">* Sem seguidores e views não há comparação.</span>
       </div></div>`;
@@ -1580,6 +1580,7 @@
       ${M.busy ? `<div class="thinking" style="padding:22px 0"><div class="scan"></div><div class="tip">A IA está lendo o roteiro, a edição e os números${nImgs ? ' e os prints' : ''}. No modo Máxima isso leva de 20 segundos a 2 minutos.</div></div>` : ''}
       ${v.analise ? `<div class="blk"><div class="blk-h"><h3>Análise</h3></div>${viralAnaliseHTML(v, M)}</div>` : ''}
       ${typeof X.viralExtra === 'function' ? X.viralExtra(v, M) : ''}
+      ${v.assistido && v.tipo !== 'carrossel' ? `<details class="card" style="margin-top:22px; padding:14px 16px"><summary style="cursor:pointer; font-weight:600">O vídeo parte a parte</summary><pre class="legenda" style="margin-top:12px">${esc(v.assistido)}</pre><div class="toolbar" style="margin-top:10px"><button class="btn sm" data-a="copiar-txt" data-txt="${esc(v.assistido)}">${ic('copy', 'sm')} Copiar</button></div></details>` : ''}
       ${v.roteiro ? `<details class="card" style="margin-top:22px; padding:14px 16px"><summary style="cursor:pointer; font-weight:600">Transcrição salva</summary><pre class="legenda" style="margin-top:12px">${esc(v.roteiro)}</pre></details>` : ''}
       <div style="margin-top:18px">${benchFonteHTML()}</div>
     </div>`;
@@ -1625,7 +1626,7 @@
     if (ui.modal === M && ui.ai === 'on' && ui.imgMax > 0 && !M.lendo) lerPrints();
   }
   // "assistir" o Reel: tira quadros do vídeo (frame 0, 3 primeiros segundos e o resto) pra IA ler a edição
-  function extrairFrames(file, n) {
+  function extrairFrames(file, n, alt) {
     return new Promise((res, rej) => {
       let url = '';
       try { url = URL.createObjectURL(file); } catch (e) { rej(e); return; }
@@ -1639,7 +1640,7 @@
         const fixos = [0.05, 1.5, 3].filter(t => t < dur - 0.1);
         const resto = Math.max(0, n - fixos.length);
         const ts = fixos.concat(Array.from({ length: resto }, (_, i) => Math.min(dur - 0.15, 4 + (dur - 4.2) * (i + 1) / resto))).filter(t => t >= 0).slice(0, n);
-        const H = 720, out = [];
+        const H = alt || 720, out = [];
         try {
           for (const t of ts) {
             await new Promise((ok, no) => { const tm = setTimeout(() => no(new Error('seek')), 8000); vid.onseeked = () => { clearTimeout(tm); ok(); }; vid.currentTime = t; });
@@ -1703,9 +1704,153 @@ Responda só com JSON:
       M.frames = r.frames; M.frameUrls = r.frames.map(f => URL.createObjectURL(f.blob)); M.videoDur = r.dur;
       if (!String(M.draft.duracao || '').trim()) M.draft.duracao = String(Math.round(r.dur));
       if (!M.draft.thumb || M.thumbAuto) { M.draft.thumb = await thumbFrom(r.frames[0].blob); M.thumbAuto = true; }
-      toast(`${r.frames.length} quadros tirados do vídeo. A IA vai usar na análise.`);
+      M.videoFile = file; M.tx = null;
     } catch (e) { toast('Não deu pra ler esse vídeo neste navegador. Tente outro arquivo (MP4) ou suba prints das cenas.', 'warn'); }
     if (ui.modal === M) { M.extraindo = false; renderModal(); }
+    if (M.videoFile === file) transcreverVideo(M);
+  }
+
+  /* ---------- transcrição completa do Reel: a fala com os tempos (Whisper rodando no navegador, arquivos em w/)
+     e o que aparece em cada parte (a IA olhando os quadros). O resultado vira a Transcrição e o "vídeo assistido". ---------- */
+  const TX = { worker: null, core: null, modo: '', pronto: false, carregando: null };
+  const mmss = s => { s = Math.max(0, Math.floor(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const baseW = () => new URL('w/', document.baseURI).href;
+  async function audioDe(file) {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ab = await new AC(1, 16000, 16000).decodeAudioData(await file.arrayBuffer());
+    const oc = new AC(1, Math.max(1, Math.ceil(ab.duration * 16000)), 16000);
+    const src = oc.createBufferSource(); src.buffer = ab; src.connect(oc.destination); src.start();
+    return new Float32Array((await oc.startRendering()).getChannelData(0));
+  }
+  function abrirWorker() {
+    return new Promise((ok, no) => {
+      let w; try { w = new Worker(baseW() + 'whisper-worker.mjs', { type: 'module' }); } catch (e) { no(e); return; }
+      const fim = e => { clearTimeout(tm); try { w.terminate(); } catch (x) { } no(e); };
+      const tm = setTimeout(() => fim(new Error('worker')), 20000);
+      w.onerror = () => fim(new Error('worker'));
+      w.onmessage = e => { if ((e.data || {}).tipo === 'vivo') { clearTimeout(tm); ok(w); } };
+    });
+  }
+  async function whisperCarregar(onProg) {
+    if (TX.pronto) return;
+    if (!TX.carregando) TX.carregando = (async () => {
+      try {
+        const w = await abrirWorker();
+        await new Promise((ok, no) => {
+          w.onmessage = e => { const m = e.data || {}; if (m.tipo === 'prog') TX.onProg && TX.onProg(m.p); else if (m.tipo === 'pronto') ok(); else if (m.tipo === 'erro') no(new Error(m.msg)); };
+          w.onerror = () => no(new Error('worker'));
+          w.postMessage({ tipo: 'carregar', base: baseW() });
+        });
+        TX.worker = w; TX.modo = 'worker';
+      } catch (e) {
+        // plano B: roda na própria página (a tela pode travar alguns segundos)
+        TX.core = await import(baseW() + 'whisper-core.mjs');
+        await TX.core.carregar(baseW(), p => TX.onProg && TX.onProg(p));
+        TX.modo = 'pagina';
+      }
+      TX.pronto = true;
+    })();
+    TX.onProg = onProg;
+    try { await TX.carregando; } finally { TX.carregando = null; }
+  }
+  function whisperTranscrever(audio) {
+    if (TX.modo === 'pagina') return TX.core.transcrever(audio);
+    const w = TX.worker;
+    return new Promise((ok, no) => {
+      w.onmessage = e => { const m = e.data || {}; if (m.tipo === 'feito') ok(m.segs || []); else if (m.tipo === 'erro') no(new Error(m.msg)); };
+      w.onerror = () => no(new Error('worker'));
+      w.postMessage({ tipo: 'transcrever', audio }, [audio.buffer]);
+    });
+  }
+  // a IA olha os quadros em lotes e descreve cada parte, alinhada com a fala
+  async function descreverCenas(file, segs, dur, onP) {
+    if (!sampleFn || ui.ai !== 'on' || !ui.imgMax) return [];
+    const lim = ui.imgLim || {};
+    const r = await extrairFrames(file, Math.max(4, Math.min(30, Math.ceil(dur / 2.5))), 540);
+    const fr = r.frames.filter(f => !lim.maxInputBytes || f.blob.size <= lim.maxInputBytes);
+    if (!fr.length) return [];
+    const por = Math.max(1, Math.min(lim.maxCount || 1, 8)), lotes = [];
+    for (let i = 0; i < fr.length; i += por) lotes.push(fr.slice(i, i + por));
+    const out = [], str = x => x == null || String(x).trim().toLowerCase() === 'null' ? '' : String(x).trim();
+    for (let k = 0; k < lotes.length; k++) {
+      onP(k, lotes.length);
+      const L = lotes[k], t0 = k ? L[0].t : 0, t1 = k < lotes.length - 1 ? lotes[k + 1][0].t : dur;
+      const falas = segs.filter(s => s.fim > t0 && s.inicio < t1).map(s => `[${s.inicio.toFixed(1)}–${s.fim.toFixed(1)} s] ${s.texto}`).join('\n');
+      const res = await sampleFn.json(`Você está assistindo um trecho de um Reel do Instagram, de ${t0.toFixed(1)} s a ${t1.toFixed(1)} s (o vídeo tem ${dur.toFixed(1)} s). As ${L.length} imagens são quadros desse trecho, em ordem, nos segundos ${L.map(f => f.t.toFixed(1)).join(', ')}.
+${falas ? `Transcrição automática da fala nesse trecho (pode ter palavras mal ouvidas):\n${falas}` : 'Não há fala transcrita nesse trecho.'}
+
+Divida o trecho em partes pelo que é dito e pelo que muda na imagem (em geral uma parte por frase ou por mudança visual, de 2 a 8 s). Pra cada parte:
+- fala: o que é dito, copiado da transcrição. Corrija só palavras claramente mal ouvidas, pelo contexto; não resuma nem reescreva. "" se não há fala.
+- visual: o que acontece na imagem: enquadramento, quem aparece, expressão, gesto, objeto, cenário, corte ou movimento de câmera. 1 ou 2 frases.
+- tela: o texto escrito na tela (título, legenda, tarja), exatamente como aparece. "" se não há.
+Só o que dá pra ver ou ouvir, sem inventar. Português do Brasil.
+Responda só com JSON: {"partes": [{"inicio": 0.0, "fim": 3.5, "fala": "", "visual": "", "tela": ""}]}, com inicio e fim em segundos entre ${t0.toFixed(1)} e ${t1.toFixed(1)}, em ordem e sem buracos.`, { images: L.map(f => f.blob), modelTier: 'default', cache: false });
+      (Array.isArray(res && res.partes) ? res.partes : []).forEach(p => {
+        const a = parseFloat(p && p.inicio), b = parseFloat(p && p.fim);
+        if (!isFinite(a)) return;
+        const q = { inicio: Math.max(t0, a), fim: Math.min(t1, isFinite(b) ? b : t1), fala: str(p.fala).slice(0, 600), visual: str(p.visual).slice(0, 500), tela: str(p.tela).slice(0, 300) };
+        if (q.fala || q.visual || q.tela) out.push(q);
+      });
+    }
+    onP(lotes.length, lotes.length);
+    return out.sort((a, b) => a.inicio - b.inicio);
+  }
+  const textoPartes = partes => partes.map(p => `[${mmss(p.inicio)}–${mmss(p.fim)}]${p.fala ? `\nFALA: "${p.fala}"` : ''}${p.visual ? `\nVISUAL: ${p.visual}` : ''}${p.tela ? `\nTELA: ${p.tela}` : ''}`).join('\n\n');
+  function aplicarTranscricao(M, segs, partes) {
+    const d = M.draft;
+    const falas = partes.some(p => p.fala) ? partes.filter(p => p.fala).map(p => `[${mmss(p.inicio)}] ${p.fala}`) : (segs || []).map(s => `[${mmss(s.inicio)}] ${s.texto}`);
+    if (falas.length && (!String(d.roteiro || '').trim() || M.roteiroAuto)) { d.roteiro = falas.join('\n').slice(0, 8000); M.roteiroAuto = true; }
+    if (partes.length) d.assistido = ('O VÍDEO PARTE A PARTE (fala com os tempos e o que aparece em cada parte):\n\n' + textoPartes(partes)).slice(0, 12000);
+    const telas = [...new Set(partes.map(p => p.tela).filter(Boolean))];
+    if (telas.length && !String(d.textoTela || '').trim()) d.textoTela = telas.join(' / ').slice(0, 1000);
+  }
+  async function transcreverVideo(M) {
+    const file = M && M.videoFile; if (!file || (M.tx && M.tx.rodando)) return;
+    const tx = M.tx = { rodando: true, etapa: 'audio', pct: 0, mb: 0, aviso: '', partes: null, segs: null };
+    let ult = 0;
+    const upd = (forca) => { const ag = Date.now(); if (ui.modal === M && (forca || ag - ult > 350)) { ult = ag; renderModal(); } };
+    const vivo = () => M.videoFile === file && M.tx === tx;
+    upd(true);
+    let segs = null, dur = M.videoDur || 0;
+    try {
+      const audio = await audioDe(file);
+      dur = audio.length / 16000 || dur;
+      tx.etapa = 'baixando'; upd(true);
+      await whisperCarregar(p => { if (p && p.etapa === 'baixando') { tx.pct = p.pct; tx.mb = p.mb; upd(); } });
+      if (!vivo()) return;
+      tx.etapa = 'ouvindo'; upd(true);
+      segs = await whisperTranscrever(audio);
+      if (!segs.length) tx.aviso = 'Não achei fala no áudio (pode ser só música).';
+    } catch (e) {
+      const m = String((e && (e.message || e.name)) || e);
+      tx.aviso = /decode|EncodingError|Unable/i.test(m)
+        ? 'Este navegador não conseguiu ler o áudio do vídeo. No Chrome, no Edge ou no Safari costuma funcionar; se não, cole a fala na Transcrição.'
+        : `A transcrição do áudio não rodou aqui (${m.slice(0, 90)}). A descrição visual segue; a fala dá pra colar na Transcrição.`;
+    }
+    if (!vivo()) return;
+    tx.segs = segs; tx.etapa = 'vendo'; tx.pct = 0; upd(true);
+    let partes = [];
+    try { partes = await descreverCenas(file, segs || [], dur, (i, n) => { tx.pct = Math.round(i / n * 100); upd(true); }); }
+    catch (e) { tx.aviso = (tx.aviso ? tx.aviso + ' ' : '') + 'A descrição das cenas não rodou: ' + sampleErr(e).msg; }
+    if (!vivo()) return;
+    if (!partes.length && segs && segs.length) partes = segs.map(s => ({ inicio: s.inicio, fim: s.fim, fala: s.texto, visual: '', tela: '' }));
+    tx.partes = partes; tx.rodando = false; tx.etapa = 'pronto';
+    aplicarTranscricao(M, segs, partes);
+    upd(true);
+    if (partes.length) toast(`Vídeo transcrito: ${partes.length} partes com fala${partes.some(p => p.visual) ? ' e descrição visual' : ''}. Vai junto na análise.`, 'good');
+  }
+  function txPainelHTML(M) {
+    const tx = M.tx;
+    if (!tx) return `<div class="toolbar" style="margin-top:8px"><button class="btn sm" data-a="tx-video">${ic('spark', 'sm')} Transcrever e descrever o vídeo</button></div>`;
+    if (tx.rodando) {
+      const L = { audio: 'Lendo o áudio do vídeo…', baixando: `Baixando o transcritor${tx.mb ? ` (${tx.mb} MB, só na primeira vez)` : ''}… ${tx.pct}%`, ouvindo: 'Transcrevendo a fala com os tempos…', vendo: `Descrevendo o que aparece em cada parte… ${tx.pct}%` };
+      const pct = tx.etapa === 'baixando' || tx.etapa === 'vendo' ? tx.pct : null;
+      return `<div class="txbox" aria-live="polite"><div class="kit-row"><span class="tag amber">${esc(L[tx.etapa] || 'Trabalhando…')}</span></div>${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div>` : '<div class="scan" style="margin-top:10px"></div>'}<p class="faint" style="margin:6px 0 0; font-size:12.5px">Pode continuar preenchendo. Espere terminar pra salvar.</p></div>`;
+    }
+    const P = tx.partes || [];
+    return `<div class="txbox">${tx.aviso ? `<div class="errnote warn" style="margin:0 0 10px">${ic('alert', 'sm')}<span>${esc(tx.aviso)}</span></div>` : ''}
+      ${P.length ? `<div class="eyebrow">O vídeo parte a parte · ${P.length} partes</div><div class="txlist">${P.map(p => `<div class="txrow"><span class="mono">${mmss(p.inicio)}–${mmss(p.fim)}</span><div>${p.fala ? `<p class="txf">“${esc(p.fala)}”</p>` : ''}${p.visual ? `<p class="txv">${esc(p.visual)}</p>` : ''}${p.tela ? `<span class="tag mono">Tela: ${esc(p.tela)}</span>` : ''}</div></div>`).join('')}</div>` : ''}
+      <div class="toolbar" style="margin-top:10px">${P.length ? `<button class="btn sm" data-a="copiar-txt" data-txt="${esc(textoPartes(P))}">${ic('copy', 'sm')} Copiar transcrição e cenas</button>` : ''}<button class="btn sm ghost" data-a="tx-video">${ic('spark', 'sm')} Refazer</button></div></div>`;
   }
   // imagens da análise: até 2 prints + quadros do vídeo, no limite da visualização; devolve também a legenda das imagens
   function imagensDoViral(id) {
@@ -2346,7 +2491,8 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
     X.abrirFerramenta('carrossel', { tema: (s && s.titulo) || (P.TARJA || '').trim() || 'Roteiro do Estúdio', gancho: g, base: toPlain(raw).slice(0, 3000), objetivo: 'salvamentos', formula: 'auto', slides: 7, origem: 'Roteiro do Estúdio (Reel → carrossel)' });
   };
   A['vf-tipo'] = el => { const M = ui.modal; if (!M || !M.draft) return; if (M.draft.tipo !== el.dataset.t) { (M.frameUrls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } }); M.frames = []; M.frameUrls = []; M.videoDur = 0; } M.draft.tipo = el.dataset.t === 'carrossel' ? 'carrossel' : 'reel'; renderModal(); };
-  A['rm-video'] = () => { const M = ui.modal; (M.frameUrls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } }); M.frames = []; M.frameUrls = []; M.videoDur = 0; renderModal(); };
+  A['rm-video'] = () => { const M = ui.modal; (M.frameUrls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } }); M.frames = []; M.frameUrls = []; M.videoDur = 0; M.videoFile = null; M.tx = null; renderModal(); };
+  A['tx-video'] = () => { const M = ui.modal; if (M && M.videoFile) { M.tx = null; transcreverVideo(M); } };
   A['rm-print'] = el => {
     const M = ui.modal, i = Number(el.dataset.i);
     try { URL.revokeObjectURL(M.urls[i]); } catch (e) { }
