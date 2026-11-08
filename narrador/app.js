@@ -1724,7 +1724,7 @@ Responda só com JSON:
   }
   function abrirWorker() {
     return new Promise((ok, no) => {
-      let w; try { w = new Worker(baseW() + 'whisper-worker.mjs', { type: 'module' }); } catch (e) { no(e); return; }
+      let w; try { w = new Worker(baseW() + 'whisper-worker.mjs?v=2', { type: 'module' }); } catch (e) { no(e); return; }
       const fim = e => { clearTimeout(tm); try { w.terminate(); } catch (x) { } no(e); };
       const tm = setTimeout(() => fim(new Error('worker')), 20000);
       w.onerror = () => fim(new Error('worker'));
@@ -1744,7 +1744,7 @@ Responda só com JSON:
         TX.worker = w; TX.modo = 'worker';
       } catch (e) {
         // plano B: roda na própria página (a tela pode travar alguns segundos)
-        TX.core = await import(baseW() + 'whisper-core.mjs');
+        TX.core = await import(baseW() + 'whisper-core.mjs?v=2');
         await TX.core.carregar(baseW(), p => TX.onProg && TX.onProg(p));
         TX.modo = 'pagina';
       }

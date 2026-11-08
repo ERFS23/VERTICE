@@ -1,5 +1,5 @@
 // Roda o Whisper fora da página, pra a tela não travar enquanto transcreve.
-import { carregar, transcrever } from './whisper-core.mjs';
+import { carregar, transcrever } from './whisper-core.mjs?v=2';
 
 self.onmessage = async e => {
   const m = e.data || {};

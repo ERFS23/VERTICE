@@ -58,15 +58,50 @@ export async function carregar(base, onProg) {
   ow.wasmBinary = await baixar(base, man.arquivos['ort.wasm'], prog);
   ow.numThreads = 1; ow.proxy = false;
   pipe = await pipeline('automatic-speech-recognition', MODELO, { dtype: 'q8', device: 'wasm' });
+  // trecho sem fala (pausa, música) vira lista vazia de tokens e a transformers.js quebra ao montar os tempos: devolve texto vazio
+  const tk = pipe.tokenizer, dec = tk.decode.bind(tk);
+  tk.decode = (ids, a) => (Array.isArray(ids) && !ids.length ? '' : dec(ids, a));
   onProg && onProg({ etapa: 'pronto', pct: 100 });
 }
 
 // audio: Float32Array mono 16 kHz. Devolve [{inicio, fim, texto}] em segundos.
+// O áudio é cortado em janelas de até 28 s, sempre no ponto mais silencioso perto do fim da janela
+// (assim não corta palavra no meio), e cada janela passa sozinha pelo Whisper com os tempos.
+// Isso evita o modo "chunk" da transformers.js, que perde trechos e quebra em pausas e música.
+const OPC = { language: 'portuguese', task: 'transcribe' };
+const SR = 16000;
+const soRuido = t => /^[\[(（【♪*].*[\])）】♪*]$/.test(t) || /^(m[úu]sica|♪+)$/i.test(t);
+const limpar = (r, dur, off) => (r && Array.isArray(r.chunks) ? r.chunks : [])
+  .map(c => {
+    const a = +(c.timestamp && c.timestamp[0]), b = c.timestamp && c.timestamp[1] != null ? +c.timestamp[1] : dur;
+    return { inicio: off + Math.min(dur, isFinite(a) ? a : 0), fim: off + Math.min(dur, isFinite(b) ? b : dur), texto: String(c.text || '').trim() };
+  })
+  .filter(c => c.texto && !soRuido(c.texto));
+function cortes(audio) {
+  const MAX = 28 * SR, BUSCA = 6 * SR, PASSO = SR / 20, out = [];
+  let ini = 0;
+  while (audio.length - ini > MAX) {
+    let melhor = ini + MAX, menor = Infinity;
+    for (let c = ini + MAX - BUSCA; c <= ini + MAX - PASSO; c += PASSO) {
+      let e = 0; for (let k = c; k < c + PASSO; k++) e += audio[k] * audio[k];
+      if (e < menor) { menor = e; melhor = c + (PASSO >> 1); }
+    }
+    out.push([ini, melhor]); ini = melhor;
+  }
+  out.push([ini, audio.length]);
+  return out;
+}
 export async function transcrever(audio) {
   if (!pipe) throw new Error('modelo não carregado');
-  const r = await pipe(audio, { language: 'portuguese', task: 'transcribe', return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });
-  const dur = audio.length / 16000;
-  return (r && Array.isArray(r.chunks) ? r.chunks : [])
-    .map(c => ({ inicio: +(c.timestamp && c.timestamp[0]) || 0, fim: c.timestamp && c.timestamp[1] != null ? +c.timestamp[1] : dur, texto: String(c.text || '').trim() }))
-    .filter(c => c.texto);
+  const out = []; let falhas = 0, ultimoErro = null;
+  for (const [a, b] of cortes(audio)) {
+    const p = audio.subarray(a, b), off = a / SR, pd = p.length / SR;
+    if (pd < 0.4) continue;
+    try { out.push(...limpar(await pipe(p, Object.assign({ return_timestamps: true }, OPC)), pd, off)); continue; } catch (e) { ultimoErro = e; }
+    // se os tempos falharem nesta janela, ela vira um trecho só
+    try { const r = await pipe(p, OPC); const t = String((r && r.text) || '').trim(); if (t && !soRuido(t)) out.push({ inicio: off, fim: off + pd, texto: t }); }
+    catch (e) { falhas++; ultimoErro = e; }
+  }
+  if (!out.length && falhas) throw ultimoErro;
+  return out;
 }
