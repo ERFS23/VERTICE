@@ -4,6 +4,7 @@
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5/dist/transformers.min.js';
 const ORT_MJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5/dist/ort-wasm-simd-threaded.jsep.mjs';
 const MODELO = 'whisper-base';
+const MODELO_HF = 'onnx-community/whisper-base';
 const CACHE = 'narrador-whisper-v1';
 
 let pipe = null;
@@ -32,32 +33,49 @@ async function baixar(base, info, prog) {
 
 export async function carregar(base, onProg) {
   if (pipe) return;
-  const man = await (await fetch(base + 'manifesto.json')).json();
-  const total = Object.values(man.arquivos).reduce((s, a) => s + a.bytes, 0);
-  let feito = 0;
-  const prog = n => { feito += n; onProg && onProg({ etapa: 'baixando', pct: Math.min(99, Math.round(feito / total * 100)), mb: Math.round(total / 1048576) }); };
+  // dentro do claude.ai o modelo vem em pedaços hospedados no artefato (manifesto.json); no site da Vercel não há
+  // manifesto e o modelo vem direto do Hugging Face (o navegador guarda no cache)
+  let man = null;
+  try { const r = await fetch(base + 'manifesto.json'); if (r.ok) man = await r.json(); } catch (e) { }
   const T = await import(TJS);
   const { env, pipeline } = T;
-  env.allowLocalModels = false; env.useBrowserCache = false; env.useFSCache = false;
-  env.remoteHost = 'https://modelo.narrador/'; env.remotePathTemplate = '{model}/';
-  const prontos = {};
-  env.useCustomCache = true;
-  env.customCache = {
-    async match(k) {
-      const key = String(k && k.url ? k.url : k);
-      const nome = Object.keys(man.arquivos).find(n => n !== 'ort.wasm' && (key === n || key.endsWith('/' + n)));
-      if (!nome) return undefined;
-      if (!prontos[nome]) prontos[nome] = baixar(base, man.arquivos[nome], prog);
-      const buf = await prontos[nome];
-      return new Response(buf.slice(0), { status: 200, headers: { 'content-length': String(buf.byteLength) } });
-    },
-    async put() { }
-  };
   const ow = env.backends.onnx.wasm;
-  ow.wasmPaths = { mjs: ORT_MJS };
-  ow.wasmBinary = await baixar(base, man.arquivos['ort.wasm'], prog);
   ow.numThreads = 1; ow.proxy = false;
-  pipe = await pipeline('automatic-speech-recognition', MODELO, { dtype: 'q8', device: 'wasm' });
+  if (man) {
+    const total = Object.values(man.arquivos).reduce((s, a) => s + a.bytes, 0);
+    let feito = 0;
+    const prog = n => { feito += n; onProg && onProg({ etapa: 'baixando', pct: Math.min(99, Math.round(feito / total * 100)), mb: Math.round(total / 1048576) }); };
+    env.allowLocalModels = false; env.useBrowserCache = false; env.useFSCache = false;
+    env.remoteHost = 'https://modelo.narrador/'; env.remotePathTemplate = '{model}/';
+    const prontos = {};
+    env.useCustomCache = true;
+    env.customCache = {
+      async match(k) {
+        const key = String(k && k.url ? k.url : k);
+        const nome = Object.keys(man.arquivos).find(n => n !== 'ort.wasm' && (key === n || key.endsWith('/' + n)));
+        if (!nome) return undefined;
+        if (!prontos[nome]) prontos[nome] = baixar(base, man.arquivos[nome], prog);
+        const buf = await prontos[nome];
+        return new Response(buf.slice(0), { status: 200, headers: { 'content-length': String(buf.byteLength) } });
+      },
+      async put() { }
+    };
+    ow.wasmPaths = { mjs: ORT_MJS };
+    ow.wasmBinary = await baixar(base, man.arquivos['ort.wasm'], prog);
+    pipe = await pipeline('automatic-speech-recognition', MODELO, { dtype: 'q8', device: 'wasm' });
+  } else {
+    const MB = 96, arq = {};
+    env.allowLocalModels = false; env.useBrowserCache = true;
+    pipe = await pipeline('automatic-speech-recognition', MODELO_HF, {
+      dtype: 'q8', device: 'wasm',
+      progress_callback: p => {
+        if (!p || p.status !== 'progress' || !p.file) return;
+        arq[p.file] = p.loaded || 0;
+        const soma = Object.values(arq).reduce((a, b) => a + b, 0);
+        onProg && onProg({ etapa: 'baixando', pct: Math.min(99, Math.round(soma / (MB * 1048576) * 100)), mb: MB });
+      }
+    });
+  }
   // trecho sem fala (pausa, música) vira lista vazia de tokens e a transformers.js quebra ao montar os tempos: devolve texto vazio
   const tk = pipe.tokenizer, dec = tk.decode.bind(tk);
   tk.decode = (ids, a) => (Array.isArray(ids) && !ids.length ? '' : dec(ids, a));

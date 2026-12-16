@@ -75,6 +75,8 @@
 
   /* ---------- o bloco no formulário ---------- */
   X.viralFormLink = M => {
+    // fora do claude.ai (site na Vercel) não há conector do vidIQ: o formulário segue com vídeo, slides e prints
+    if (window.claude && window.claude.mcpDisponivel === false) return `<div class="kl-box"><p class="kit-hint"><b>Neste site</b> não há conexão com o vidIQ. Suba abaixo o vídeo do Reel (o app transcreve a fala com os tempos e descreve cada parte), os slides do carrossel ou os prints do post e do perfil, e o app preenche o resto.</p></div>`;
     const L = M.link || {};
     const pronto = !!(window.claude && window.claude.use);
     const passos = (L.passos || []).map(p => `<li class="${p.ok === false ? 'bad' : ''}"><b>${esc(p.t)}</b>${p.d ? `<span>${esc(p.d)}</span>` : ''}</li>`).join('');
