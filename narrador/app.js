@@ -10,7 +10,7 @@
   // extensões (ig-*.js) registram telas, modais, ações e campos em window.NDX antes deste arquivo
   const X = window.NDX || {};
   ['views', 'modals', 'actions', 'icons'].forEach(k => { if (!X[k] || typeof X[k] !== 'object') X[k] = {}; });
-  const COLECOES = ['planos', 'pecas'];
+  const COLECOES = ['planos', 'pecas', 'salvos'];
 
   /* ---------- ícones ---------- */
   const IC = {
@@ -64,6 +64,7 @@
       virais: [],
       planos: [],
       pecas: [],
+      salvos: [],
       meta: { preset: null, persisted: false }
     };
   }
@@ -86,6 +87,7 @@
       virais: [],
       planos: [],
       pecas: [],
+      salvos: [],
       meta: { preset: 'serrano', persisted: false }
     };
   }
@@ -712,7 +714,8 @@
     if (!G.raw) return `<span class="faint" style="font-size:13.5px">O roteiro aparece aqui.</span>`;
     if (G.editing) return `<span class="tag amber">${ic('edit', 'sm')} Editando</span><span class="grow"></span><button class="btn sm ghost" data-a="cancelar-edicao">${ic('x', 'sm')} Cancelar</button><button class="btn sm primary" data-a="salvar-edicao">${ic('check', 'sm')} Salvar edição</button>`;
     const s = G.scriptId ? scriptById(G.scriptId) : null;
-    return `${G.exemplo ? '<span class="tag amber">Exemplo de entrega perfeita</span>' : s ? `<span class="tag good">${ic('check', 'sm')} Salvo em Meus roteiros</span>` : ''}
+    const SV = s && !G.exemplo && X.salvos ? X.salvos.botao(s.id) : null; // botão Salvar (banco Salvos), vem do ig-salvos.js
+    return `${G.exemplo ? '<span class="tag amber">Exemplo de entrega perfeita</span>' : s ? `<span class="tag good">${ic('check', 'sm')} Rascunho na Biblioteca</span>` : ''}
       <span class="grow"></span>
       ${s && !G.exemplo ? `<button class="btn sm primary" data-a="registrar-desempenho">${ic('trend', 'sm')} Registrar desempenho</button>` : ''}
       ${ui.studio.mode === 'juntos' && ui.juntos.msgs.length ? `<button class="btn sm" data-a="jt-voltar">${ic('chev', 'sm')} Voltar à conversa</button>` : ''}
@@ -720,6 +723,7 @@
       <button class="btn sm" data-a="prompter">${ic('scroll', 'sm')} Teleprompter</button>
       <button class="btn sm" data-a="copiar-fala">${ic('copy', 'sm')} Fala</button>
       <button class="btn sm" data-a="copiar-tudo">${ic('copy', 'sm')} Tudo</button>
+      ${SV ? `<button class="btn sm ${SV.cls}" data-a="salvar-estudio" title="${esc(SV.dica)}">${ic(SV.icone, 'sm')} ${SV.txt}</button>` : ''}
       ${typeof X.abrirFerramenta === 'function' ? `<button class="btn sm" data-a="virar-carrossel">${ic('carrossel', 'sm')} Virar carrossel</button>` : ''}
       ${!G.exemplo && G.kind !== 'ideia' && ui.ai === 'on' ? `<button class="btn sm" data-a="abrir-ajuste">${ic('spark', 'sm')} Ajustar com IA</button>` : ''}`;
   }
@@ -1190,7 +1194,7 @@
       const s = G.scriptId && scriptById(G.scriptId);
       if (s) { s.stories = arr; Store.saveScript(s); }
     } catch (e) { toast(sampleErr(e).msg, 'bad'); }
-    G.storiesBusy = false; renderOutBody();
+    G.storiesBusy = false; renderOut(); // a barra também muda (botão Salvar vira Atualizar salvo)
   }
 
   function copiarPrompt() {
@@ -2488,8 +2492,9 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
     const P = E.parse(raw);
     const g = E.linhas(P.ATO1).map(l => E.fala(l).texto)[0] || '';
     const s = ui.gen.scriptId ? scriptById(ui.gen.scriptId) : null;
-    X.abrirFerramenta('carrossel', { tema: (s && s.titulo) || (P.TARJA || '').trim() || 'Roteiro do Estúdio', gancho: g, base: toPlain(raw).slice(0, 3000), objetivo: 'salvamentos', formula: 'auto', slides: 7, origem: 'Roteiro do Estúdio (Reel → carrossel)' });
+    X.abrirFerramenta('carrossel', { tema: (s && s.titulo) || (P.TARJA || '').trim() || 'Roteiro do Estúdio', gancho: g, base: toPlain(raw).slice(0, 3000), objetivo: 'salvamentos', formula: 'auto', slides: 7, origem: 'Roteiro do Estúdio (Reel → carrossel)', scriptId: ui.gen.scriptId || '', scriptBase: toPlain(raw).slice(0, 3000) });
   };
+  A['salvar-estudio'] = () => { if (X.salvos) X.salvos.salvarDoEstudio(); };
   A['vf-tipo'] = el => { const M = ui.modal; if (!M || !M.draft) return; if (M.draft.tipo !== el.dataset.t) { (M.frameUrls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } }); M.frames = []; M.frameUrls = []; M.videoDur = 0; } M.draft.tipo = el.dataset.t === 'carrossel' ? 'carrossel' : 'reel'; renderModal(); };
   A['rm-video'] = () => { const M = ui.modal; (M.frameUrls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } }); M.frames = []; M.frameUrls = []; M.videoDur = 0; M.videoFile = null; M.tx = null; renderModal(); };
   A['tx-video'] = () => { const M = ui.modal; if (M && M.videoFile) { M.tx = null; transcreverVideo(M); } };
@@ -2841,7 +2846,7 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
   }
 
   async function exportar() {
-    const data = JSON.stringify({ app: 'narrador-de-impacto', v: 1, exportadoEm: new Date().toISOString(), profile: st.profile, memory: st.memory, bank: st.bank, scripts: st.scripts, virais: st.virais, planos: st.planos, pecas: st.pecas, meta: st.meta }, null, 2);
+    const data = JSON.stringify({ app: 'narrador-de-impacto', v: 1, exportadoEm: new Date().toISOString(), profile: st.profile, memory: st.memory, bank: st.bank, scripts: st.scripts, virais: st.virais, planos: st.planos, pecas: st.pecas, salvos: st.salvos, meta: st.meta }, null, 2);
     const nome = 'narrador-' + (st.profile.handle || 'perfil').replace(/[^a-z0-9]/gi, '') + '-' + new Date().toISOString().slice(0, 10) + '.json';
     if (downloads) {
       try { const r = await downloads.save({ filename: nome, data }); if (r && r.status === 'saved') toast('Backup salvo.'); return; }
@@ -2944,7 +2949,8 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
     $, esc, ic, clone, newId, pad2, grafemas, hl, toast, copy, sampleErr,
     render, renderChrome, renderModal, closeModal, go, sheetHead,
     fmtName, catName, pilarColor, scoreTag, viralById, scriptById, vThumb, filesParaIA, imagensDoViral, viralFrames,
-    renderSlate: () => renderSlate(), thumbFrom
+    renderSlate: () => renderSlate(), thumbFrom,
+    roteiroHTML: (...a) => roteiroHTML(...a), storiesHTML: r => storiesHTML(r), toPlain, falaPlain, renderOut: () => renderOut()
   };
 
   /* ---------- boot ---------- */

@@ -102,6 +102,9 @@
   const salvarPeca = (S, item, msg) => {
     const ant = S.salvoId ? pecasDe().find(x => x.id === S.salvoId) : null;
     if (ant) { item.id = ant.id; item.createdAt = ant.createdAt; }
+    if (ant && ant.scriptId && !item.scriptId) item.scriptId = ant.scriptId;
+    // carrossel feito a partir de um roteiro do Estúdio (e ainda com o texto base dele) fica ligado ao roteiro, pro banco Salvos
+    if (S.scriptId && S.base && S.base === S.scriptBase) item.scriptId = S.scriptId;
     const it = X.salvar('pecas', item);
     S.salvoId = it ? it.id : null;
     aviso(msg + ' Fica na lista Salvos, abaixo do formulário.');
@@ -110,7 +113,7 @@
   X.action('x-kc-abrir', el => {
     const p = pecasDe().find(x => x.id === el.dataset.id);
     if (!p) return;
-    X.abrirFerramenta(p.tipo, Object.assign({ base: '', origem: '' }, p.form || {}, { res: p.res, salvoId: p.id, err: '' }));
+    X.abrirFerramenta(p.tipo, Object.assign({ base: '', origem: '' }, p.form || {}, { res: p.res, salvoId: p.id, err: '' }, p.scriptId ? { scriptId: p.scriptId } : {}));
   });
   // nova geração = peça nova (zera o id salvo só quando a resposta é válida)
   const novo = (S, parse) => r => { const o = parse(r); if (o) S.salvoId = null; return o; };
