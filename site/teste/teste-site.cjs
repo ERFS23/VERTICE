@@ -99,6 +99,16 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
     await page.fill('#nd-senha', 'segredo-de-teste'); await page.click('#nd-entrar');
     ok(/Gancho de teste/.test(await refeito), 'depois de entrar, o pedido é refeito sozinho');
 
+    // --- aba Agente pelo caminho do site: senha, ponte, JSON dentro da cerca, cartão e aplicação ---
+    await page.evaluate(() => window.NDA.go('agente'));
+    await page.fill('#ag-input', 'Quero que você saiba uma coisa'); await page.click('#ag-enviar');
+    await page.waitForSelector('.ag-acao', { timeout: 15000 });
+    ok(/Montei o cartão/.test(await page.locator('.ag-m.agente .ag-b').first().textContent()), 'Agente responde pela ponte do servidor');
+    await page.click('.ag-acao [data-a="x-ag-aplicar"]');
+    ok(await page.evaluate(() => window.NDA.st.memory.fatos[0].texto) === 'Fato do teste do site', 'cartão do agente aplica no app');
+    const ua = await (await fetch('http://127.0.0.1:4101/_ultimo')).json();
+    ok(ua.ultimo.corpo.model === 'claude-sonnet-5-5', 'o agente conversa no modelo padrão (rápido o bastante pra chat)');
+
     // --- vidIQ some, vídeo/prints ficam ---
     await page.evaluate(() => { window.NDA.go('virais'); });
     await page.click('[data-a="add-viral"]');

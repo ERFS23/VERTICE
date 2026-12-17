@@ -15,7 +15,8 @@ export function subir(porta) {
     ev('message_start', { message: { id: 'msg_1', role: 'assistant', model: corpo.model, content: [] } });
     ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
     const pedeJson = !!corpo.system && /JSON/.test(corpo.system);
-    const partesTxt = pedeJson ? ['```json\n{"ok":', ' true, "modelo":"', corpo.model, '"}\n```'] : texto.includes('PEDIDO_CURTO') ? ['@@ABERTURA\n', 'Oi.'] : ['@@CABECALHO\n', 'Título: teste de fluxo\n', '@@ABERTURA\n', 'Gancho de teste.'];
+    const agente = texto.includes('AGENTE DE CRIAÇÃO DE CONTEÚDO');
+    const partesTxt = agente ? ['```json\n{"resposta":"Oi, aqui é o agente. ', 'Montei o cartão.","acoes":[{"tipo":"memoria","categoria":"fato","texto":"Fato do teste do site"}]}\n```'] : pedeJson ? ['```json\n{"ok":', ' true, "modelo":"', corpo.model, '"}\n```'] : texto.includes('PEDIDO_CURTO') ? ['@@ABERTURA\n', 'Oi.'] : ['@@CABECALHO\n', 'Título: teste de fluxo\n', '@@ABERTURA\n', 'Gancho de teste.'];
     const pausa = texto.includes('PEDIDO_LENTO') ? 400 : 25;
     for (const p of partesTxt) { ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: p } }); await new Promise(r => setTimeout(r, pausa)); }
     ev('content_block_stop', { index: 0 });
