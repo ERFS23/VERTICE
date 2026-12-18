@@ -80,15 +80,15 @@
 
   /* ---------- sample ---------- */
   function mapearErroHttp(r, dados) {
-    if (dados && dados.erro === 'sem_chave') { avisar('A chave da IA não está configurada no servidor (ANTHROPIC_API_KEY na Vercel).'); return erro('server_unavailable', 'sem chave'); }
-    if (r.status === 413 || (dados && dados.erro === 'grande_demais')) return erro('prompt_too_large', 'grande demais');
+    if (dados && dados.erro === 'sem_chave') { avisar('A chave da IA não está configurada no servidor (ANTHROPIC_API_KEY ou GROQ_API_KEY na Vercel).'); return erro('server_unavailable', 'sem chave'); }
+    if (r.status === 413 || (dados && dados.status === 413) || (dados && dados.erro === 'grande_demais')) return erro('prompt_too_large', 'grande demais');
     if (dados && dados.erro === 'anthropic') {
       const s = dados.status;
       if (s === 429 || s === 529 || s === 503) return erro('rate_limited', dados.mensagem);
-      if (s === 401 || s === 403) { avisar('A Anthropic recusou a chave do servidor. Confira a ANTHROPIC_API_KEY na Vercel.'); return erro('server_unavailable', 'chave recusada'); }
-      if (s === 404) { avisar('Modelo não encontrado na sua conta da Anthropic. Ajuste MODELO_MAXIMO, MODELO_PADRAO ou MODELO_RAPIDO na Vercel.'); return erro('server_unavailable', 'modelo'); }
+      if (s === 401 || s === 403) { avisar('O provedor de IA recusou a chave do servidor. Confira a chave na Vercel.'); return erro('server_unavailable', 'chave recusada'); }
+      if (s === 404) { avisar('Modelo não encontrado no provedor de IA. Ajuste os modelos (MODELO_* ou GROQ_MODELO_*) na Vercel.'); return erro('server_unavailable', 'modelo'); }
       if (s === 400 && /too long|too large|maximum|context/i.test(dados.mensagem || '')) return erro('prompt_too_large', dados.mensagem);
-      if (s === 400 && /credit|balance/i.test(dados.mensagem || '')) { avisar('Sem saldo na conta da Anthropic. Adicione crédito em console.anthropic.com.'); return erro('server_unavailable', 'sem saldo'); }
+      if (s === 400 && /credit|balance/i.test(dados.mensagem || '')) { avisar('Sem saldo na conta do provedor de IA. Adicione crédito.'); return erro('server_unavailable', 'sem saldo'); }
       return erro('server_unavailable', dados.mensagem || 'erro da Anthropic');
     }
     return erro('server_unavailable', (dados && dados.erro) || 'HTTP ' + r.status);

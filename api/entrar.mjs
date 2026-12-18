@@ -10,7 +10,7 @@ export default {
     const cookie = (valor, idade) => `${COOKIE}=${valor}; Path=/; Max-Age=${idade}; HttpOnly; SameSite=Strict${https(req) ? '; Secure' : ''}`;
 
     if (req.method === 'GET') {
-      return json({ ok: await autorizado(req), senha: !!senha, chave: !!process.env.ANTHROPIC_API_KEY });
+      return json({ ok: await autorizado(req), senha: !!senha, chave: !!(process.env.ANTHROPIC_API_KEY || process.env.GROQ_API_KEY) });
     }
     if (req.method === 'DELETE') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
     if (req.method !== 'POST') return json({ erro: 'metodo' }, 405);
