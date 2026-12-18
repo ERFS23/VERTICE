@@ -10,7 +10,7 @@
   // extensões (ig-*.js) registram telas, modais, ações e campos em window.NDX antes deste arquivo
   const X = window.NDX || {};
   ['views', 'modals', 'actions', 'icons'].forEach(k => { if (!X[k] || typeof X[k] !== 'object') X[k] = {}; });
-  const COLECOES = ['planos', 'pecas', 'salvos'];
+  const COLECOES = ['planos', 'pecas', 'salvos', 'ideias'];
 
   /* ---------- ícones ---------- */
   const IC = {
@@ -65,6 +65,7 @@
       planos: [],
       pecas: [],
       salvos: [],
+      ideias: [],
       meta: { preset: null, persisted: false }
     };
   }
@@ -88,6 +89,7 @@
       planos: [],
       pecas: [],
       salvos: [],
+      ideias: [],
       meta: { preset: 'serrano', persisted: false }
     };
   }
@@ -714,7 +716,8 @@
     if (!G.raw) return `<span class="faint" style="font-size:13.5px">O roteiro aparece aqui.</span>`;
     if (G.editing) return `<span class="tag amber">${ic('edit', 'sm')} Editando</span><span class="grow"></span><button class="btn sm ghost" data-a="cancelar-edicao">${ic('x', 'sm')} Cancelar</button><button class="btn sm primary" data-a="salvar-edicao">${ic('check', 'sm')} Salvar edição</button>`;
     const s = G.scriptId ? scriptById(G.scriptId) : null;
-    const SV = s && !G.exemplo && X.salvos ? X.salvos.botao(s.id) : null; // botão Salvar (banco Salvos), vem do ig-salvos.js
+    // botão Salvar (banco Salvos), vem do ig-salvos.js; no exemplo ainda não há roteiro seu, mas o botão aparece e explica ao tocar
+    const SV = !X.salvos ? null : s && !G.exemplo ? X.salvos.botao(s.id) : { txt: 'Salvar', cls: '', icone: 'salvos', dica: 'Gere um roteiro pra poder salvar' };
     return `${G.exemplo ? '<span class="tag amber">Exemplo de entrega perfeita</span>' : s ? `<span class="tag good">${ic('check', 'sm')} Rascunho na Biblioteca</span>` : ''}
       <span class="grow"></span>
       ${s && !G.exemplo ? `<button class="btn sm primary" data-a="registrar-desempenho">${ic('trend', 'sm')} Registrar desempenho</button>` : ''}
@@ -961,7 +964,7 @@
     const sd = ui.studio;
     const prompt = E.promptRoteiro(st, sd);
     const ctx = ctxDoStudio(sd);
-    const continua = sd.continua, modelo = sd.modelo, serie = sd.serie;
+    const continua = sd.continua, modelo = sd.modelo, serie = sd.serie, ideiaId = sd.ideiaId || null;
     run(prompt, ctx, 'roteiro', text => {
       const P = E.parse(text);
       const t = sd.temaId ? E.tema(sd.temaId) : null;
@@ -975,6 +978,7 @@
       };
       st.scripts.unshift(s); Store.saveScript(s);
       ui.gen.scriptId = s.id;
+      if (ideiaId && X.ideias) { X.ideias.gerou(ideiaId, s.id); if (sd.ideiaId === ideiaId) sd.ideiaId = null; } // a ideia do banco vira "Roteiro gerado"
       ui.gen.turns = [{ role: 'user', content: prompt.split('═══ REFERÊNCIA DE QUALIDADE')[0].trim() }, { role: 'assistant', content: text }];
       if (continua) sd.continua = null;
       if (modelo) {
@@ -2846,7 +2850,7 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
   }
 
   async function exportar() {
-    const data = JSON.stringify({ app: 'narrador-de-impacto', v: 1, exportadoEm: new Date().toISOString(), profile: st.profile, memory: st.memory, bank: st.bank, scripts: st.scripts, virais: st.virais, planos: st.planos, pecas: st.pecas, salvos: st.salvos, meta: st.meta }, null, 2);
+    const data = JSON.stringify({ app: 'narrador-de-impacto', v: 1, exportadoEm: new Date().toISOString(), profile: st.profile, memory: st.memory, bank: st.bank, scripts: st.scripts, virais: st.virais, planos: st.planos, pecas: st.pecas, salvos: st.salvos, ideias: st.ideias, meta: st.meta }, null, 2);
     const nome = 'narrador-' + (st.profile.handle || 'perfil').replace(/[^a-z0-9]/gi, '') + '-' + new Date().toISOString().slice(0, 10) + '.json';
     if (downloads) {
       try { const r = await downloads.save({ filename: nome, data }); if (r && r.status === 'saved') toast('Backup salvo.'); return; }

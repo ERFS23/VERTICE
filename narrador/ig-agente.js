@@ -97,6 +97,10 @@
       if (handle && !handle.startsWith('@')) handle = '@' + handle;
       return { tipo, link, formato, titulo: X.str(r.titulo, 90), handle };
     }
+    if (tipo === 'ideia') {
+      const texto = X.str(r.texto, 6000);
+      return texto ? { tipo, titulo: X.str(r.titulo, 110) || texto.replace(/\s+/g, ' ').slice(0, 70), texto } : null;
+    }
     if (tipo === 'tema') {
       const nome = X.str(r.nome, 80);
       return nome ? { tipo, nome, frase: X.str(r.frase, 300), nota: X.str(r.nota, 300) } : null;
@@ -145,6 +149,12 @@
       a.viralId = v.id;
       return { desfazer: () => { st.virais = st.virais.filter(x => x.id !== v.id); S.delViral(v.id); } };
     }
+    if (a.tipo === 'ideia') {
+      if (!X.ideias) throw Object.assign(new Error('sem banco'), { msg: 'O banco de ideias não está disponível.' });
+      const it = X.ideias.criar({ titulo: a.titulo, texto: a.texto, fonte: { tipo: 'agente', nome: 'Agente' } });
+      a.ideiaId = it.id;
+      return { desfazer: () => { X.apagar('ideias', it.id); } };
+    }
     if (a.tipo === 'tema') {
       let slot = 0; for (let i = 46; i <= 60; i++) if (!st.bank.temas[i]) { slot = i; break; }
       if (!slot) { const e = new Error('sem vaga'); e.msg = 'Os 15 espaços de temas próprios estão cheios. Apague um na tela Temas.'; throw e; }
@@ -184,6 +194,7 @@
       const dup = viralComLink(a.link);
       return { icone: 'trend', titulo: 'Viral · ' + (a.formato === 'carrossel' ? 'Carrossel' : 'Reel'), corpo: `<div class="ag-d"><p class="ag-link">${esc(curto(a.link, 90))}</p>${a.handle || a.titulo ? `<p>${esc([a.handle, a.titulo].filter(Boolean).join(' · '))}</p>` : ''}${dup && a.status === 'pendente' ? '<p class="faint">Este link já está nos seus virais.</p>' : ''}</div>` };
     }
+    if (a.tipo === 'ideia') return { icone: 'ideias', titulo: 'Ideia pro banco de ideias', corpo: `<div class="ag-d"><p><b>${esc(a.titulo)}</b></p><p class="faint">${esc(curto(a.texto, 220))}</p></div>` };
     if (a.tipo === 'tema') return { icone: 'temas', titulo: 'Tema próprio', corpo: `<div class="ag-d"><p><b>${esc(a.nome)}</b></p>${a.frase ? `<p>${esc(a.frase)}</p>` : ''}${a.nota ? `<p class="faint">${esc(a.nota)}</p>` : ''}</div>` };
     if (a.tipo === 'estudio') {
       const L = [['Sobre', a.assunto], ['Gancho', a.gancho], ['Formato', a.formato && (E.formato(a.formato) || {}).nome], ['Objetivo', a.objetivo && ((N.OBJETIVOS || []).find(o => o[0] === a.objetivo) || [])[1]], ['Tema', a.tema && `#${a.tema} ${(E.tema(a.tema) || {}).nome || ''}`], ['Observações', a.obs], ['Âncora', a.ancora], ['Próximo vídeo', a.proximo]].filter(x => x[1]);
@@ -229,6 +240,7 @@ COMO TRABALHAR
 - Contar algo sobre ele ou a empresa: se couber num campo do perfil, proponha "perfil" (modo "acrescentar" para somar a um texto que já existe, "substituir" para trocar). Fato verificável vira "memoria" categoria "fato". Jeito de escrever que ele quer ou não quer vira "memoria" categoria "pref". Aprendizado de conteúdo vira "licao".
 - Descrever um vídeo que quer criar: proponha "estudio" com o assunto bem escrito. Escolha formato, objetivo e tema do banco quando a escolha for clara pelo que ele disse e pelo perfil, e explique em uma linha por que. Se a ideia estiver vaga demais (sem assunto, sem ângulo), pergunte antes. Se ele já tiver gancho, passe em "gancho". Depois do cartão, diga que é só aplicar e apertar "Rodar o take" no Estúdio.
 - Link de vídeo (Instagram, TikTok, YouTube): proponha "viral", um cartão por link. Você NÃO consegue abrir nem ver o conteúdo do link, e deve dizer isso quando for relevante: os números e o conteúdo entram quando ele abrir o viral e subir o vídeo, os slides ou os prints.
+- Ideia de vídeo que ele quer guardar pra depois, sem produzir agora: "ideia", com o texto da ideia como ele contou (sem reescrever nem completar). Não gere roteiro nem leve pro Estúdio a menos que ele peça.
 - Tema novo para o banco: "tema". Use só quando ele pedir um tema.
 - Não proponha ação que ele não pediu e que não decorre da conversa. Em dúvida entre agir e perguntar, pergunte.
 - Respostas curtas: até uns 120 palavras, sem listas longas, sem repetir o que já está nos cartões.`;
@@ -241,6 +253,7 @@ Tipos de ação:
 {"tipo":"perfil","campo":"<um dos campos do perfil>","valor":"texto","modo":"substituir"|"acrescentar"}   (seguidores e metaSeguidores só com número; metaData como AAAA-MM-DD)
 {"tipo":"memoria","categoria":"fato"|"licao"|"pref","texto":"uma frase"}
 {"tipo":"viral","link":"https://...","formato":"reel"|"carrossel","titulo":"assunto em até 8 palavras (opcional)","handle":"@perfil (opcional)"}
+{"tipo":"ideia","titulo":"título curto","texto":"a ideia, como o criador contou"}
 {"tipo":"tema","nome":"...","frase":"a tese em uma frase","nota":"como abordar"}
 {"tipo":"estudio","assunto":"sobre o que é o vídeo, bem escrito","gancho":"ideia do gancho (opcional)","formato":"<id do formato>","objetivo":"<id do objetivo>","tema":<número do tema>,"obs":"...","ancora":"...","proximo":"..."}  (campos opcionais podem sair)`;
 
@@ -375,7 +388,7 @@ Tipos de ação:
     const d = descrever(a), tem = DESFAZER.has(m.id + ':' + i);
     let rodape = '';
     if (a.status === 'pendente') rodape = `<button type="button" class="btn sm primary" data-a="x-ag-aplicar" data-m="${m.id}" data-i="${i}">${ic('check', 'sm')} ${a.tipo === 'estudio' ? 'Levar pro Estúdio' : 'Aplicar'}</button><button type="button" class="btn sm ghost" data-a="x-ag-descartar" data-m="${m.id}" data-i="${i}">Descartar</button>`;
-    else if (a.status === 'aplicada') rodape = `<span class="tag good">${ic('check', 'sm')} ${a.tipo === 'estudio' ? 'Enviado ao Estúdio' : 'Aplicado'}</span>${a.nota ? `<span class="faint">${esc(a.nota)}</span>` : ''}${a.tipo === 'viral' && a.viralId ? `<button type="button" class="btn xs" data-a="x-ag-abrir-viral" data-v="${a.viralId}">Abrir o viral</button>` : ''}${a.tipo === 'estudio' ? `<button type="button" class="btn xs" data-a="x-ag-ir" data-v="estudio">Abrir o Estúdio</button>` : ''}${tem ? `<button type="button" class="btn xs ghost" data-a="x-ag-desfazer" data-m="${m.id}" data-i="${i}">Desfazer</button>` : ''}`;
+    else if (a.status === 'aplicada') rodape = `<span class="tag good">${ic('check', 'sm')} ${a.tipo === 'estudio' ? 'Enviado ao Estúdio' : 'Aplicado'}</span>${a.nota ? `<span class="faint">${esc(a.nota)}</span>` : ''}${a.tipo === 'viral' && a.viralId ? `<button type="button" class="btn xs" data-a="x-ag-abrir-viral" data-v="${a.viralId}">Abrir o viral</button>` : ''}${a.tipo === 'estudio' ? `<button type="button" class="btn xs" data-a="x-ag-ir" data-v="estudio">Abrir o Estúdio</button>` : ''}${a.tipo === 'ideia' ? `<button type="button" class="btn xs" data-a="x-ag-ir" data-v="ideias">Ver nas Ideias</button>` : ''}${tem ? `<button type="button" class="btn xs ghost" data-a="x-ag-desfazer" data-m="${m.id}" data-i="${i}">Desfazer</button>` : ''}`;
     else if (a.status === 'descartada') rodape = '<span class="tag">Descartado</span>';
     else if (a.status === 'desfeita') rodape = '<span class="tag">Desfeito</span>';
     else rodape = `<span class="tag bad">${ic('alert', 'sm')} Não aplicou</span><span class="faint">${esc(a.nota || '')}</span>`;

@@ -136,7 +136,7 @@ async function suite(browser, vp, tema) {
     ok(/Semana/.test(navTxt) && /Kit IG/.test(navTxt), 'navegação tem Semana e Kit IG');
     ['Estúdio', 'Virais', 'Ganchos', 'Temas', 'Formatos', 'Biblioteca', 'Perfil'].forEach(n => ok(navTxt.includes(n), `navegação tem ${n}`));
     const ordem = await page.evaluate(() => [...document.querySelectorAll('#side nav [data-v]')].map(b => b.dataset.v));
-    ok(ordem.indexOf('semana') === ordem.indexOf('estudio') + 1, 'Semana vem logo depois do Estúdio');
+    ok(ordem.indexOf('ideias') === ordem.indexOf('estudio') + 1 && ordem.indexOf('semana') === ordem.indexOf('ideias') + 1, 'Ideias vem logo depois do Estúdio, e Semana logo depois de Ideias');
     ok(ordem.indexOf('kit') === ordem.indexOf('virais') + 1, 'Kit IG vem logo depois de Virais');
     const iconSem = await page.evaluate(() => (document.querySelector('#side nav [data-v="semana"] svg') || {}).innerHTML || '');
     ok(iconSem.includes('rect'), 'ícone da Semana desenhado (X.icons.semana)');

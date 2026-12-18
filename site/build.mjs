@@ -9,7 +9,7 @@ const src = join(raiz, 'narrador'), out = join(raiz, 'public');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'w'), { recursive: true });
 
-for (const f of ['data.js', 'engine.js', 'ig-base.js', 'ig-saber.js', 'ig-semana.js', 'ig-agente.js', 'ig-salvos.js', 'ig-kit-conteudo.js', 'ig-kit-crescer.js', 'ig-kit-serrano.js', 'ig-link.js', 'app.js'])
+for (const f of ['data.js', 'engine.js', 'ig-base.js', 'ig-saber.js', 'ig-semana.js', 'ig-agente.js', 'ig-salvos.js', 'ig-ideias.js', 'ig-kit-conteudo.js', 'ig-kit-crescer.js', 'ig-kit-serrano.js', 'ig-link.js', 'app.js'])
   cpSync(join(src, f), join(out, f));
 cpSync(join(raiz, 'site', 'shim.js'), join(out, 'shim.js'));
 for (const f of ['whisper-core.mjs', 'whisper-worker.mjs']) cpSync(join(src, 'w', f), join(out, 'w', f));

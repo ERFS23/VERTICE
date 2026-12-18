@@ -30,7 +30,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); if (!c) p
   const rotuloBtn = () => page.locator('#out-bar [data-a="salvar-estudio"]').textContent().then(t => t.trim());
 
   // --- sem roteiro gerado não há botão (só o exemplo na tela) ---
-  ok(await page.locator('#out-bar [data-a="salvar-estudio"]').count() === 0, 'no exemplo do Estúdio não aparece Salvar');
+  ok(await page.locator('#out-bar [data-a="salvar-estudio"]').count() === 1, 'o botão Salvar aparece já no exemplo do Estúdio (antes de gerar)');
+  await page.click('#out-bar [data-a="salvar-estudio"]');
+  ok(/Gere um roteiro antes de salvar/.test(await page.locator('#toasts').textContent()) && (await salvos()).length === 0, 'no exemplo, tocar em Salvar explica o que fazer e não guarda nada');
+  await page.locator('#out-bar').screenshot({ path: path.join(__dirname, 'shots', 'salvos-barra-exemplo.png') });
 
   // --- gerar um roteiro ---
   await page.evaluate(() => { Object.assign(window.NDA.ui.studio, { temaId: 3, formatoId: 'lista', ganchoId: 1, ganchoModo: 'banco', colchetes: [] }); window.NDA.renderSlate(); });
