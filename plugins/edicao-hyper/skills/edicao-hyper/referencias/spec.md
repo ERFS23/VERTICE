@@ -18,3 +18,19 @@ Caminhos relativos à pasta do spec. Tela 1080x1920, tempos em segundos.
 - `color`: ouro, branco, laranja, preto. `size`, `x`, `y` opcionais.
 - `face_blocks.box` = [x, y, largura, altura] do rosto, medido num quadro extraído.
 - `sfx.peak` = instante do pico dentro do arquivo; o pico cai em `t`. Ajustar `gain_db` por arquivo (voz em −14 LUFS).
+
+## Palavra a palavra (o evento principal)
+```json
+{"type": "words", "t0": 0.3, "t1": 2.4, "x": 540, "y": 900, "angle": 0,
+ "words": [{"w": "então", "t": 0.3, "size": 110}, {"w": "eu vou", "t": 0.55, "size": 150, "dx": -60},
+           {"w": "te contar", "t": 0.9, "size": 200}]}
+```
+`t` de cada palavra vem da transcrição. Por palavra: `size`, `color`, `font` (`inter` ou `anton`), `dx`.
+`behind: true` passa a pilha para trás da pessoa. `leading` controla a sobreposição das linhas.
+
+## Outros
+- `arc` aceita `accent` (trecho do texto em dourado).
+- `{"type": "swoosh", "t0": 11.8, "t1": 13, "x": 540, "y": 1100}`: risco curvo dourado.
+- `camera`: sem `transition`, o zoom desliza do valor anterior (`ease`, padrão 0,45 s); `"cut": true` é corte seco;
+  `transition`: `flash`, `zoom` ou `blur`.
+- `"music": {"file": "trilha.mp3", "gain_db": -22}` na raiz do spec.

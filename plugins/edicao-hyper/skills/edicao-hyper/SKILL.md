@@ -19,7 +19,7 @@ Outro e cards usam a marca do Elias ou o que ele disser no vídeo.
 5. Escrever `spec.json` e rodar:
    `pip install "rembg[cpu]" pillow numpy` (1ª vez) e depois
    `python scripts/render.py spec.json preview.mp4 --preview`
-6. Folha de quadros a 2 fps: texto legível? rosto livre? palavra gigante não ficou quase toda escondida?
+6. Folha de quadros a 3 fps: texto legível? rosto livre? palavra gigante não ficou quase toda escondida?
 7. Render final sem `--preview`, entregar.
 
 ## SFX
@@ -33,6 +33,6 @@ e fundo que contraste com cabelo e roupa. Câmera parada.
 ## Limites
 - Recorte automático: cabelo solto e mãos rápidas podem falhar na borda. Conferir no preview.
 - Cerca de 0,5 s por quadro em CPU (30 s de vídeo ≈ 8 min).
-- O renderizador não faz: 3D real (estrela, megafone, esferas), extrusão animada/rotação em 3D.
+- O renderizador não faz: cone de bolinhas, selo em estrela, texto ao longo de curva livre, entrada letra a letra, logo animado.
   Se o beat pedir, gerar o elemento à parte ou trocar por palavra gigante/card.
-- Não há legenda corrida: cada fala importante vira um evento `text`.
+- A fala inteira vira eventos `words` com os tempos da transcrição; não usar legenda de rodapé.

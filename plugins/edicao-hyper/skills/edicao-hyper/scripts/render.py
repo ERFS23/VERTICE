@@ -13,8 +13,8 @@ COLORS = {'ouro': (255, 184, 0), 'branco': (255, 255, 255), 'laranja': (245, 120
 def font(name, size):
     if name == 'anton':
         return ImageFont.truetype(str(FONTS / 'Anton-Regular.ttf'), size)
-    f = ImageFont.truetype(str(FONTS / 'Montserrat.ttf'), size)
-    f.set_variation_by_name(b'ExtraBold')
+    f = ImageFont.truetype(str(FONTS / 'Inter.ttf'), size)
+    f.set_variation_by_name(b'Bold')
     return f
 
 
@@ -68,6 +68,13 @@ def text_sprite(text, size, color, face='anton', max_w=1000, depth=0, glow=False
     for i in range(depth, 0, -2):
         d.text((xy[0] + i, xy[1] + i), text, font=f, fill=tuple(int(c * 0.45) for c in color) + (255,))
     d.text(xy, text, font=f, fill=color + (255,))
+    if face == 'anton' and color == COLORS['ouro']:
+        mask = Image.new('L', im.size)
+        ImageDraw.Draw(mask).text(xy, text, font=f, fill=255)
+        ramp = np.linspace(0, 1, im.height)[:, None, None]
+        grad = np.array([255, 214, 40]) * (1 - ramp) + np.array([245, 140, 0]) * ramp
+        fill = Image.fromarray(np.repeat(grad, im.width, axis=1).astype(np.uint8), 'RGB')
+        im.paste(fill, (0, 0), mask)
     return im
 
 
@@ -88,17 +95,25 @@ class Event:
         if k == 'big':
             self.sprites = [text_sprite(e['text'], e.get('size', 620), self.color, max_w=e.get('width', 1000), depth=14)]
         elif k == 'text':
-            self.sprites = [text_sprite(e['text'], e.get('size', 96), self.color, e.get('font', 'montserrat'),
+            self.sprites = [text_sprite(e['text'], e.get('size', 96), self.color, e.get('font', 'inter'),
                                         e.get('width', 960), glow=e.get('glow', False))]
         elif k == 'arc':
-            self.sprites = [text_sprite(c, e.get('size', 72), self.color, 'montserrat') if c.strip() else None
-                            for c in e['text']]
+            acc = e.get('accent', '')
+            a0 = e['text'].find(acc) if acc else -1
+            self.sprites = [text_sprite(c, e.get('size', 72), COLORS['ouro'] if a0 <= i < a0 + len(acc) and a0 >= 0
+                                        else self.color, 'inter') if c.strip() else None
+                            for i, c in enumerate(e['text'])]
+        elif k == 'words':
+            self.sprites = [text_sprite(w['w'], w.get('size', e.get('size', 110)), COLORS[w.get('color', 'branco')],
+                                        w.get('font', 'inter'), e.get('width', 960)) for w in e['words']]
+        elif k == 'swoosh':
+            self.sprites = []
         elif k == 'cards':
             self.sprites = []
             for label in e['items']:
                 im = Image.new('RGBA', (430, 270))
                 ImageDraw.Draw(im).rounded_rectangle((0, 0, 429, 269), 40, fill=COLORS['laranja'] + (245,))
-                t = text_sprite(label, 56, COLORS['branco'], 'montserrat', max_w=370)
+                t = text_sprite(label, 56, COLORS['branco'], 'inter', max_w=370)
                 im.alpha_composite(t, ((430 - t.width) // 2, (270 - t.height) // 2))
                 self.sprites.append(im)
 
@@ -118,9 +133,28 @@ class Event:
         elif k == 'text':
             place(layer, self.sprites[0], x, y + 60 * (1 - ease(p)), 0.85 + 0.15 * back(p), e.get('angle', 0),
                   ease(p) * out)
+        elif k == 'words':
+            # pilha: cada palavra entra no instante em que é dita, linhas sobrepostas
+            cy = y
+            for sp, w in zip(self.sprites, e['words']):
+                h = sp.height - 80
+                q = (t - w['t']) / 0.16
+                if q > 0:
+                    lx = x + w.get('dx', 0)
+                    im = sp if q >= 1 else sp.filter(ImageFilter.GaussianBlur(14 * (1 - q)))
+                    leave = 1 - out  # na saída, avança para a câmera
+                    if leave > 0:
+                        im = im.filter(ImageFilter.GaussianBlur(20 * leave))
+                    place(layer, im, lx, cy + h / 2, 1 + 0.6 * (1 - ease(q)) + 0.5 * leave, e.get('angle', 0),
+                          ease(q) * out)
+                cy += h * e.get('leading', 1.0)
+        elif k == 'swoosh':
+            box = (x - 700, y - 260, x + 700, y + 700)
+            end = 200 + 140 * ease((t - self.t0) / 0.35)
+            ImageDraw.Draw(layer).arc(box, 200, end, fill=COLORS['ouro'] + (int(255 * out),), width=e.get('size', 16))
         elif k == 'arc':
             radius, n = e.get('radius', 520), len(self.sprites)
-            widths = [font('montserrat', e.get('size', 72)).getlength(c) for c in e['text']]
+            widths = [font('inter', e.get('size', 72)).getlength(c) for c in e['text']]
             total, acc = sum(widths), 0.0
             for i, (sp, w) in enumerate(zip(self.sprites, widths)):
                 a = (acc + w / 2 - total / 2) / radius
@@ -136,7 +170,8 @@ class Event:
                 pos.append((cx, cy))
                 q = (t - self.t0 - i * 0.12) / 0.3
                 hover = 1.07 if t >= self.click_time(i) and t < self.click_time(i) + 0.35 else 1.0
-                place(layer, sp, cx, cy, (0.5 + 0.5 * back(q)) * hover, 0, ease(q) * out)
+                im = sp if t >= self.click_time(i) else sp.filter(ImageFilter.GaussianBlur(5))
+                place(layer, im, cx, cy, (0.5 + 0.5 * back(q)) * hover, 0, ease(q) * out)
 
     def click_time(self, i):
         start = self.t0 + 0.8
@@ -172,17 +207,22 @@ def dashed_box(layer, cx, cy, w, h, alpha):
 
 
 def camera(frame, t, cuts):
-    """Enquadramento por trecho: zoom inicial, push-in lento e blur de transição."""
-    cur = {'t': 0, 'zoom': 1.0}
+    """Zoom animado (ease) do valor anterior ao novo, push-in lento e transições."""
+    cur, prev_z = {'t': 0, 'zoom': 1.0}, 1.0
     for c in cuts:
         if c['t'] <= t:
+            prev_z = cur.get('zoom', 1.0) + cur.get('push', 0.015) * (c['t'] - cur['t'])
             cur = c
     dt = t - cur['t']
     z = cur.get('zoom', 1.0) + cur.get('push', 0.015) * dt
     trans = cur.get('transition')
+    if not trans:  # sem transição = movimento contínuo; "cut": true dá corte seco
+        if not cur.get('cut'):
+            z = prev_z + (z - prev_z) * ease(dt / cur.get('ease', 0.45))
     k = 1 - ease(dt / 0.25) if trans else 0.0
     if trans == 'zoom':
         z *= 1 + 0.25 * k
+    z = max(1.0, z)
     if z > 1.001:
         cw, ch = W / z, H / z
         fx, fy = cur.get('fx', 0.5), cur.get('fy', 0.4)
@@ -190,6 +230,8 @@ def camera(frame, t, cuts):
         frame = frame.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
     if k > 0.02:
         frame = frame.filter(ImageFilter.GaussianBlur(18 * k))
+        if trans == 'flash':
+            frame = Image.blend(frame, Image.new('RGB', (W, H), (255, 250, 245)), 0.9 * k)
     return frame
 
 
@@ -261,8 +303,11 @@ def main():
     else:
         cmd += ['-f', 'lavfi', '-t', f'{total:.3f}', '-i', 'anullsrc=r=48000:cl=stereo']
     chains, labels = [], ['[1:a]']
+    if spec.get('music'):
+        m = spec['music']
+        sfx = sfx + [{'file': m['file'], 't': 0, 'gain_db': m.get('gain_db', -22), 'loop': True}]
     for i, s in enumerate(sfx):
-        cmd += ['-i', str(base / s['file'])]
+        cmd += (['-stream_loop', '-1'] if s.get('loop') else []) + ['-i', str(base / s['file'])]
         ms = max(0, int((s['t'] - s.get('peak', 0)) * 1000))
         chains.append(f"[{i + 2}:a]volume={s.get('gain_db', -12)}dB,adelay={ms}:all=1[s{i}]")
         labels.append(f'[s{i}]')
