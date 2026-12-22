@@ -24,8 +24,8 @@ h = h.replace(primeiro, '<script src="shim.js" charset="utf-8"></script>\n' + pr
 // ferramenta privada: fora dos buscadores
 h = h.replace('<meta charset=utf8>', '<meta charset=utf8><meta name="robots" content="noindex,nofollow">' + [
   '<link rel="manifest" href="manifest.webmanifest">',
-  '<link rel="icon" type="image/png" href="icones/icone-192.png">',
-  '<link rel="apple-touch-icon" href="icones/icone-apple-180.png">',
+  '<link rel="icon" type="image/png" href="icones/logo-192.png">',
+  '<link rel="apple-touch-icon" href="icones/logo-apple-180.png">',
   '<meta name="apple-mobile-web-app-title" content="Narrador">',
   '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E1118">',
   '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EAECF1">'
