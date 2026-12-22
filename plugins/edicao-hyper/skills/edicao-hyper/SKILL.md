@@ -1,6 +1,6 @@
 ---
 name: edicao-hyper
-description: Modo de edição Hyper do Elias para Reels/Shorts (texto gigante atrás da pessoa, tipografia em camadas, cards com cursor, zooms e SFX). Use quando ele mandar um vídeo e pedir "edição Hyper", "igual àquele reel", "texto atrás de mim" citar a referência Hyper Visuals, ou pedir o estilo Estúdio (fundo trocado, como o reel das quatro telas).
+description: Modo de edição Hyper do Elias para Reels/Shorts (texto 3D gigante atrás da pessoa, palavra a palavra, texto preso na cabeça, cartões de B-roll, selos, botões, elementos 3D, zooms e SFX). Use quando ele mandar um vídeo e pedir "edição Hyper", "igual àquele reel", "texto atrás de mim" citar a referência Hyper Visuals, ou pedir o estilo Estúdio (fundo trocado, como o reel das quatro telas).
 ---
 
 # Edição Hyper
@@ -9,35 +9,53 @@ Estilo aprendido do reel instagram.com/reel/DhNBZDsSfpk (Hyper Visuals). Segundo
 se o pedido for só "edita meu vídeo", pergunte qual dos dois.
 
 Replicar a **linguagem de edição**, nunca a marca: sem logo, nome, slogan ou clientes do vídeo de referência.
-Outro e cards usam a marca do Elias ou o que ele disser no vídeo.
+O fecho usa o @ do Elias. Logo não é necessário.
 
 ## Dois visuais
 - **Hyper** (padrão): fundo original, texto atrás e na frente. `referencias/estilo.md`.
-- **Estúdio**: fundo trocado por cenário desenhado. `referencias/estudio.md`.
-Perguntar qual quando não estiver claro.
+- **Estúdio**: fundo trocado por cenário. `referencias/estudio.md`.
 
 ## Fluxo
 1. Ler `referencias/estilo.md` e `referencias/spec.md`.
-2. Transcrever o vídeo com tempo por palavra (skill video-use, ou faster-whisper).
+2. Transcrever com tempo por palavra (skill video-use, ou faster-whisper).
 3. Cortar erros e pausas > 0,3 s **antes** de tudo (skill video-use). Os tempos do spec são os do vídeo cortado.
-4. Propor o roteiro visual em português (gancho, palavras gigantes, cards, SFX) e esperar o OK.
-5. Escrever `spec.json` e rodar:
-   `pip install "rembg[cpu]" pillow numpy` (1ª vez) e depois
-   `python scripts/render.py spec.json preview.mp4 --preview`
-6. Folha de quadros a 3 fps: texto legível? rosto livre? palavra gigante não ficou quase toda escondida?
-7. Render final sem `--preview`, entregar.
+4. Escolher B-rolls e elementos na biblioteca (abaixo) pelas palavras da fala. Olhar a folha de contato antes de escolher.
+5. Propor o roteiro visual em português (gancho, gigantes, cartões, SFX) e esperar o OK.
+6. `pip install opencv-python-headless numpy pillow onnxruntime` (1ª vez). Escrever `spec.json`.
+7. `python scripts/render.py spec.json quadros --preview --quadros 0.5,1.8,3.2` salva só essas imagens, em segundos.
+   Ler os `AVISO` (texto fora da tela, em cima do rosto, palavra escondida pela pessoa) e olhar as imagens.
+8. `python scripts/render.py spec.json preview.mp4 --preview`, folha de quadros, e o final sem `--preview`.
+
+A primeira execução prepara recorte e cabeça (cerca de 5 s por segundo de vídeo) e guarda em `.cache_hyper/`; mudar o spec depois é rápido.
+O final leva uns 4 s por segundo de vídeo em 4 núcleos.
+
+## @ do perfil
+Padrão: `@serranoconteudo` (é o do YouTube dele; confirmar uma vez se o do Instagram é igual).
+Todo vídeo leva `"handle"` discreto na raiz do spec e fecho `{"type": "handle", "outro": true}`.
+
+## Biblioteca de B-rolls e elementos
+Pasta `biblioteca/` do repositório `erfs23/VERTICE` (branch `cesar/confident-darwin-n8b2nb` até ser mesclada na principal). O render acha sozinho se
+estiver numa pasta acima do spec ou do plugin; senão, `EDICAO_BIBLIOTECA=/caminho/biblioteca`.
+- `python biblioteca/baixar_videos.py [tema]` traz os vídeos e fotos (não ficam no git; precisa liberar `videos.pexels.com` na rede).
+- `python biblioteca/buscar.py dinheiro --folha f.jpg` procura e gera folha de contato.
+- Faltou tema: `vidiq_find_broll` (1 crédito por busca, avisar), e acrescentar em `videos.json`.
+- Prints, fotos e vídeos dele valem mais que banco de imagem. Pessoa de banco nunca vira "cliente" nem depoimento.
 
 ## SFX
-Procurar nesta ordem: biblioteca `sfx/` do modo Furion (se existir), conector vidIQ
-(`vidiq_sound_effect_search`), arquivos que o Elias mandar. Não sintetizar (ele já reprovou).
+Plugin **sfx-furion** (68 arquivos com ganho e pico medidos). `"sfx": "auto"` aplica as regras dele; ou escolher por classe:
+`{"som": "whoosh", "t": 4.2}`. Regras em `referencias/REGRAS_SFX.md` desse plugin. Silenciar objeção, emoção e CTA
+(`"mute": true` no evento, ou lista manual). Nunca sintetizar SFX (ele já reprovou).
 
-## Gravação que ajuda o efeito
-Pessoa centralizada, da cintura pra cima ou sentada, com espaço acima da cabeça, luz boa no contorno
-e fundo que contraste com cabelo e roupa. Câmera parada.
+## Dose
+Um elemento forte por vez. Por bloco de 2 a 4 s: uma palavra gigante **ou** cartões **ou** objeto 3D, mais a pilha de palavras.
+Tela cheia de B-roll: 1 a 2 s, no máximo 25% do vídeo. O rosto dele é o principal.
+
+## Gravação que ajuda
+Pessoa centralizada, da cintura pra cima ou sentada, espaço acima da cabeça, luz boa no contorno, câmera parada,
+nada na frente do corpo (tripé, planta e microfone confundem o recorte).
 
 ## Limites
-- Recorte automático: cabelo solto e mãos rápidas podem falhar na borda. Conferir no preview.
-- Cerca de 0,5 s por quadro em CPU (30 s de vídeo ≈ 8 min).
-- O renderizador não faz: cone de bolinhas, selo em estrela, texto ao longo de curva livre, entrada letra a letra, logo animado.
-  Se o beat pedir, gerar o elemento à parte ou trocar por palavra gigante/card.
+- Recorte automático: objeto encostado na pessoa pode ficar ou sumir junto. Conferir nos quadros.
+- Texto preso na cabeça segue posição, não a inclinação do rosto.
+- Um rosto por vídeo: com duas pessoas, segue o maior.
 - A fala inteira vira eventos `words` com os tempos da transcrição; não usar legenda de rodapé.

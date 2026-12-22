@@ -26,7 +26,9 @@ Com enquadramento de meio corpo a pessoa parece flutuar: nesse caso usar `scale:
   {"type": "pixels", "t0": 0.9, "t1": 1.4, "x": 540, "y": 460, "color": "vermelho"}
 ]
 ```
-`bg`: branco, preto, azul, verde, oliva. `font: "cursiva"` numa palavra. `camera.transition: "invert"`.
+`bg`: branco, creme, preto, azul, verde, oliva, laranja, roxo, ou um fundo animado (`"fundos/degrade_azul.mp4"`), foto ou vídeo.
+`scale`, `dx`, `dy` posicionam a pessoa; `card` põe o cartão de vidro; `enter: false` tira a subida na troca.
+`font: "cursiva"` numa palavra. `camera.transition: "invert"` nas viradas.
 
-## Não faz ainda
-Cartões inclinados com fotos, selos e pílulas de interface, globo/seta animados (telas só de gráfico).
+## Enfeites
+`photos` (cartões inclinados), `badge`, `button`, `notification`, `asset` com `float`, e `screen` entre as falas (só gráfico).

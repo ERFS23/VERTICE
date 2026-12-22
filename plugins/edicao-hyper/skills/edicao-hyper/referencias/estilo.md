@@ -32,3 +32,16 @@ Cores: dourado `#FFB800` → `#F58C00`, branco, fundo quente. Uma legenda comum 
 - Durante prova (cards), sem texto: rosto e cards.
 - Cards só com prova real. Nunca inventar clientes.
 - Blocos do rosto no máximo 1 vez.
+
+## Como fazer cada coisa
+| Na referência | No spec |
+|---|---|
+| palavra a palavra | `words`; variar `size` e pôr 1 palavra por grupo em `degrade` |
+| palavra gigante atrás | `big` (`box: true` no gancho) |
+| arco na cabeça | `arc` com `accent` |
+| cone de bolinhas | `cone` |
+| selo dourado | `badge` com `color: "ouro"`, `text_color: "preto"` |
+| frase em curva | `curve` |
+| blocos do rosto | `face_blocks`, 0,8 a 1,5 s |
+| grade com cursor | `photos` com `layout: "grid"`, ou `cards` |
+| fecho | `handle` com `outro: true` |
