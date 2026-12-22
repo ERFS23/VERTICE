@@ -3,16 +3,25 @@ Uso: python render.py spec.json saida.mp4 [--preview]   (formato do spec: ver re
 import json, math, subprocess, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 W, H, FPS = 1080, 1920, 30
 FONTS = Path(__file__).resolve().parent.parent / 'fontes'
-COLORS = {'ouro': (255, 184, 0), 'branco': (255, 255, 255), 'laranja': (245, 120, 20), 'preto': (10, 8, 6)}
+COLORS = {'ouro': (255, 184, 0), 'branco': (255, 255, 255), 'laranja': (245, 120, 20), 'preto': (10, 8, 6),
+          'vermelho': (185, 0, 16), 'limao': (222, 240, 62)}
+# cenários do visual Estúdio: (cor no centro, cor nas bordas, holofote)
+BACKGROUNDS = {'branco': ((246, 245, 247), (218, 216, 220), False), 'preto': ((30, 30, 32), (2, 2, 3), True),
+               'azul': ((24, 70, 140), (5, 18, 48), False), 'verde': ((128, 150, 112), (92, 112, 82), False),
+               'oliva': ((122, 118, 76), (52, 50, 30), False)}
 
 
 def font(name, size):
     if name == 'anton':
         return ImageFont.truetype(str(FONTS / 'Anton-Regular.ttf'), size)
+    if name == 'cursiva':
+        f = ImageFont.truetype(str(FONTS / 'DancingScript.ttf'), size)
+        f.set_variation_by_name(b'Bold')
+        return f
     f = ImageFont.truetype(str(FONTS / 'Inter.ttf'), size)
     f.set_variation_by_name(b'Bold')
     return f
@@ -148,6 +157,12 @@ class Event:
                     place(layer, im, lx, cy + h / 2, 1 + 0.6 * (1 - ease(q)) + 0.5 * leave, e.get('angle', 0),
                           ease(q) * out)
                 cy += h * e.get('leading', 1.0)
+        elif k == 'pixels':
+            rng = np.random.default_rng(int(t * 15))
+            d = ImageDraw.Draw(layer)
+            for _ in range(int(16 * (1 - ease((t - self.t0) / (self.t1 - self.t0))))):
+                px, py = x + int(rng.integers(-9, 9)) * 44, y + int(rng.integers(-3, 3)) * 44
+                d.rectangle((px, py, px + 44, py + 44), fill=self.color + (int(rng.integers(120, 255)),))
         elif k == 'swoosh':
             box = (x - 700, y - 260, x + 700, y + 700)
             end = 200 + 140 * ease((t - self.t0) / 0.35)
@@ -206,6 +221,46 @@ def dashed_box(layer, cx, cy, w, h, alpha):
             d.line((xx, y, xx, min(y + 18, y1)), fill=col, width=4)
 
 
+def backdrop(name, card):
+    """Fundo de estúdio: degradê radial, holofote opcional e cartão de vidro atrás da pessoa."""
+    inner, outer, spot = BACKGROUNDS[name]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.clip(np.hypot((xx - W / 2) / W, (yy - H * 0.42) / H) * 1.7, 0, 1)[..., None]
+    bg = Image.fromarray((np.array(inner) * (1 - d) + np.array(outer) * d).astype(np.uint8), 'RGB').convert('RGBA')
+    if spot:
+        light = Image.new('RGBA', (W, H))
+        dl = ImageDraw.Draw(light)
+        dl.polygon([(W * 0.44, 0), (W * 0.56, 0), (W * 0.86, H * 0.82), (W * 0.14, H * 0.82)], fill=(255, 255, 255, 28))
+        dl.ellipse((W * 0.08, H * 0.76, W * 0.92, H * 0.88), fill=(255, 255, 255, 70))
+        bg.alpha_composite(light.filter(ImageFilter.GaussianBlur(45)))
+    if card:
+        glass = Image.new('RGBA', (W, H))
+        ImageDraw.Draw(glass).rounded_rectangle((W * 0.19, H * 0.11, W * 0.81, H * 0.6), 90, fill=(255, 255, 255, 24),
+                                                outline=(255, 255, 255, 60), width=3)
+        ImageDraw.Draw(glass).rounded_rectangle((W * 0.43, H * 0.13, W * 0.57, H * 0.147), 16, fill=(255, 255, 255, 230))
+        bg.alpha_composite(glass)
+    return bg
+
+
+def studio(frame, mask, bg, scene):
+    """Pessoa recortada, reduzida e apoiada embaixo do cenário, com sombra no chão."""
+    k = scene.get('scale', 0.8)
+    person = frame.convert('RGBA')
+    person.putalpha(mask)
+    person = person.resize((int(W * k), int(H * k)), Image.LANCZOS)
+    pos = ((W - person.width) // 2 + scene.get('dx', 0), H - person.height - scene.get('dy', 0))
+    canvas = bg.copy()
+    box = person.getchannel('A').point(lambda v: 255 if v > 128 else 0).getbbox()
+    if box:
+        shadow = Image.new('RGBA', (W, H))
+        foot = pos[1] + box[3]
+        ImageDraw.Draw(shadow).ellipse((pos[0] + box[0], foot - 30, pos[0] + box[2], foot + 40), fill=(0, 0, 0, 90))
+        canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(28)))
+    cut = Image.new('RGBA', (W, H))
+    cut.paste(person, pos)
+    return canvas, cut
+
+
 def camera(frame, t, cuts):
     """Zoom animado (ease) do valor anterior ao novo, push-in lento e transições."""
     cur, prev_z = {'t': 0, 'zoom': 1.0}, 1.0
@@ -228,7 +283,7 @@ def camera(frame, t, cuts):
         fx, fy = cur.get('fx', 0.5), cur.get('fy', 0.4)
         x0, y0 = (W - cw) * fx, (H - ch) * fy
         frame = frame.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
-    if k > 0.02:
+    if k > 0.02 and trans != 'invert':
         frame = frame.filter(ImageFilter.GaussianBlur(18 * k))
         if trans == 'flash':
             frame = Image.blend(frame, Image.new('RGB', (W, H), (255, 250, 245)), 0.9 * k)
@@ -291,7 +346,9 @@ def main():
         if not (base / s['file']).is_file():
             sys.exit(f"SFX não encontrado: {base / s['file']}")
     total = duration(video)
-    matte = Matte() if any(e.behind for e in events) else None
+    scenes = sorted(spec.get('scenes', []), key=lambda c: c['t'])
+    backgrounds = [backdrop(c['bg'], c.get('card', False)) for c in scenes]
+    matte = Matte() if scenes or any(e.behind for e in events) else None
 
     dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', video, '-vf',
                             f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}',
@@ -330,16 +387,21 @@ def main():
             if e.kind == 'face_blocks':
                 frame = face_blocks(frame, e.e, t)
         vis = [e for e in act if e.kind != 'face_blocks']
-        if vis:
-            comp = frame.convert('RGBA')
-            behind = [e for e in vis if e.behind]
+        idx = max((i for i, c in enumerate(scenes) if c['t'] <= t), default=None)
+        behind = [e for e in vis if e.behind]
+        if vis or idx is not None:
+            comp, person = frame.convert('RGBA'), None
+            if idx is not None:
+                comp, person = studio(frame, matte(frame), backgrounds[idx], scenes[idx])
             if behind:
                 layer = Image.new('RGBA', (W, H))
                 for e in behind:
                     e.draw(layer, t)
-                # recorta o gráfico onde há pessoa: ele "passa por trás"
-                layer.putalpha(ImageChops.multiply(layer.getchannel('A'), ImageChops.invert(matte(frame))))
+                if person is None:  # recorta o gráfico onde há pessoa: ele "passa por trás"
+                    layer.putalpha(ImageChops.multiply(layer.getchannel('A'), ImageChops.invert(matte(frame))))
                 comp.alpha_composite(layer)
+            if person is not None:
+                comp.alpha_composite(person)
             front = Image.new('RGBA', (W, H))
             for e in vis:
                 if not e.behind:
@@ -348,6 +410,8 @@ def main():
                     e.cursor(front, t)
             comp.alpha_composite(front)
             frame = comp.convert('RGB')
+        if any(c.get('transition') == 'invert' and 0 <= t - c['t'] < 0.12 for c in cuts):  # negativo na tela toda
+            frame = ImageOps.invert(frame.convert('L')).convert('RGB')
         enc.stdin.write(frame.tobytes())
         n += 1
     enc.stdin.close()

@@ -1,6 +1,6 @@
 ---
 name: edicao-hyper
-description: Modo de edição Hyper do Elias para Reels/Shorts (texto gigante atrás da pessoa, tipografia em camadas, cards com cursor, zooms e SFX). Use quando ele mandar um vídeo e pedir "edição Hyper", "igual àquele reel", "texto atrás de mim" ou citar a referência Hyper Visuals.
+description: Modo de edição Hyper do Elias para Reels/Shorts (texto gigante atrás da pessoa, tipografia em camadas, cards com cursor, zooms e SFX). Use quando ele mandar um vídeo e pedir "edição Hyper", "igual àquele reel", "texto atrás de mim" citar a referência Hyper Visuals, ou pedir o estilo Estúdio (fundo trocado, como o reel das quatro telas).
 ---
 
 # Edição Hyper
@@ -10,6 +10,11 @@ se o pedido for só "edita meu vídeo", pergunte qual dos dois.
 
 Replicar a **linguagem de edição**, nunca a marca: sem logo, nome, slogan ou clientes do vídeo de referência.
 Outro e cards usam a marca do Elias ou o que ele disser no vídeo.
+
+## Dois visuais
+- **Hyper** (padrão): fundo original, texto atrás e na frente. `referencias/estilo.md`.
+- **Estúdio**: fundo trocado por cenário desenhado. `referencias/estudio.md`.
+Perguntar qual quando não estiver claro.
 
 ## Fluxo
 1. Ler `referencias/estilo.md` e `referencias/spec.md`.
