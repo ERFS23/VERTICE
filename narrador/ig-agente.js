@@ -445,7 +445,7 @@ Tipos de ação:
       </div>`;
     },
     mount() {
-      const m = document.getElementById('ag-msgs'); if (m) m.scrollTop = m.scrollHeight;
+      const m = document.getElementById('ag-msgs'); if (m) m.scrollTop = estado().msgs.length ? m.scrollHeight : 0; // conversa vazia abre do começo do texto
       const i = document.getElementById('ag-input'); if (i) alturaInput(i);
     }
   });
@@ -471,7 +471,7 @@ Tipos de ação:
 .ag-ah{display:flex; gap:8px; align-items:center; font-size:13.5px}
 .ag-ah .ic{color:var(--amber-text)}
 .ag-d p{margin:0 0 4px; font-size:14px; line-height:1.45; overflow-wrap:anywhere}
-.ag-d .k{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); margin-right:6px}
+.ag-d .k{font-size:13px; color:var(--ink3); margin-right:6px; font-weight:600}
 .ag-d.ant,.ag-d.ja{opacity:.7} .ag-d.ant p{text-decoration:line-through}
 .ag-link{font-family:var(--f-mono); font-size:12.5px !important; color:var(--ink2)}
 .ag-af{margin-top:2px}
@@ -487,6 +487,11 @@ Tipos de ação:
 .ag-vazio ul{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:4px}
 .ag-vz-t{display:flex; gap:10px; align-items:center; color:var(--ink); font-size:17px}
 .ag-vz-t .ic{color:var(--amber)}
-@media (max-width:760px){ .ag-vh{margin-bottom:14px} .ag-vh p{display:none} .ag{height:calc(100dvh - 300px); min-height:340px} .ag-msgs{padding:14px} .ag-m{max-width:100%} }
+@media (max-width:860px){
+  .ag-vh{margin-bottom:12px; gap:8px; flex-wrap:nowrap; align-items:center} .ag-vh p,.ag-vh .eyebrow{display:none} .ag-vh h1{margin:0; font-size:32px}
+  .ag{height:calc(100dvh - var(--topo) - var(--base) - 64px); min-height:320px; margin:0 -16px calc(-32px); border-width:1px 0 0; border-radius:0}
+  .ag-msgs{padding:16px; overscroll-behavior:contain} .ag-m{max-width:100%} .ag-b{font-size:17px} .ag-d p{font-size:16px} .ag-ah{font-size:15px} .ag-vazio{font-size:17px; margin:0} .ag-vz-t{font-size:19px}
+  .ag-in textarea{min-height:48px} :root .ag-in .btn{height:48px} #ag-enviar{width:48px; padding:0; font-size:0; gap:0} #ag-enviar .ic{width:20px; height:20px}
+}
 `);
 })();

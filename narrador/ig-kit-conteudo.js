@@ -13,10 +13,10 @@
   X.css(`
 .kc-slides{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap:12px}
 .kc-slide{min-height:260px; max-width:100%; min-width:0; border:1px solid var(--line); background:var(--bg2); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; overflow:visible}
-.kc-slide .eyebrow{font-size:10px}
-.kc-slide .kc-st{margin:0; font-family:var(--f-disp); font-weight:800; font-size:19px; line-height:1.05; text-transform:uppercase; letter-spacing:.02em; overflow-wrap:anywhere}
+.kc-slide .eyebrow{font-size:12.5px}
+.kc-slide .kc-st{margin:0; font-family:var(--f-disp); font-weight:800; font-size:19px; line-height:1.05; overflow-wrap:anywhere}
 .kc-slide .kc-sx{margin:0; font-size:13px; line-height:1.4; color:var(--ink2); overflow-wrap:anywhere; flex:1}
-.kc-slide .kc-sv{margin:0; font-size:11.5px; line-height:1.35; overflow-wrap:anywhere}
+.kc-slide .kc-sv{margin:0; font-size:12.5px; line-height:1.35; overflow-wrap:anywhere}
 .kc-slide.gancho{border-color:var(--amber-line); background:var(--amber-soft)}
 .kc-slide.cta{border-color:var(--line2)}
 .kc-alt{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--bg2)}

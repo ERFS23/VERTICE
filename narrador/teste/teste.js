@@ -105,7 +105,11 @@ async function novaPagina(browser, { vp, tema, semIA }) {
 }
 const vis = (page, sel) => page.locator(sel).locator('visible=true').first();
 const clicar = async (page, sel) => { await vis(page, sel).click(); };
-const nav = async (page, v) => { await clicar(page, `[data-a="nav"][data-v="${v}"]`); await page.waitForFunction(x => window.NDA.ui.view === x, v); };
+const nav = async (page, v) => {
+  const direto = `[data-a="nav"][data-v="${v}"]`;
+  if (await page.locator(direto).locator('visible=true').count()) await clicar(page, direto);
+  else { await clicar(page, '#tabbar [data-a="menu"]'); await clicar(page, `[data-a="menu-ir"][data-v="${v}"]`); } // celular: tela dentro de "Mais"
+  await page.waitForFunction(x => window.NDA.ui.view === x, v); };
 const fila = (page, arr) => page.evaluate(a => { window.__respostas.push(...a); }, arr);
 const preencher = async (page, id, val) => { await vis(page, '#' + id).fill(val); };
 const semRolagemX = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -132,7 +136,10 @@ async function suite(browser, vp, tema) {
   try {
     /* 1) carga, navegação, telas antigas, rolagem */
     grupo = combo + ' carga';
-    const navTxt = await page.locator(mobile ? '#tabbar' : '#side nav').innerText();
+    let navTxt = await page.locator(mobile ? '#tabbar' : '#side nav').innerText();
+    if (mobile) { // no celular o resto das telas fica na janela "Mais"
+      await page.click('#tabbar [data-a="menu"]'); navTxt += await page.locator('.sheet .menu').innerText(); await page.click('.sheet [data-a="fechar"]');
+    }
     ok(/Semana/.test(navTxt) && /Kit IG/.test(navTxt), 'navegação tem Semana e Kit IG');
     ['Estúdio', 'Virais', 'Ganchos', 'Temas', 'Formatos', 'Biblioteca', 'Perfil'].forEach(n => ok(navTxt.includes(n), `navegação tem ${n}`));
     const ordem = await page.evaluate(() => [...document.querySelectorAll('#side nav [data-v]')].map(b => b.dataset.v));
@@ -581,7 +588,8 @@ async function suiteRuins(browser, vp, tema) {
   if (fs.existsSync(exe)) opts.executablePath = exe;
   const browser = await chromium.launch(opts);
   const combos = SO ? [[{ width: 1280, height: 900 }, 'light']] : [[{ width: 1280, height: 900 }, 'light'], [{ width: 1280, height: 900 }, 'dark'], [{ width: 390, height: 844 }, 'light'], [{ width: 390, height: 844 }, 'dark']];
-  for (const [vp, tema] of combos) {
+  const SO_COMBO = (process.argv.find(a => a.startsWith('--combo=')) || '').slice(8); // ex.: --combo=390-dark, pra rodar os quatro em paralelo
+  for (const [vp, tema] of combos.filter(c => !SO_COMBO || c[0].width + '-' + c[1] === SO_COMBO)) {
     console.log('==>', vp.width, tema);
     await suite(browser, vp, tema);
     await suiteSemIA(browser, vp, tema);
@@ -590,6 +598,6 @@ async function suiteRuins(browser, vp, tema) {
   await browser.close();
   console.log(`\nPASSOU ${res.passou.length} · FALHOU ${res.falhou.length}`);
   res.falhou.forEach(f => console.log('  x', f));
-  fs.writeFileSync(path.join(__dirname, 'resultado.json'), JSON.stringify({ ...res, shots }, null, 2));
+  if (!SO_COMBO) fs.writeFileSync(path.join(__dirname, 'resultado.json'), JSON.stringify({ ...res, shots }, null, 2));
   process.exit(res.falhou.length ? 1 : 0);
 })();

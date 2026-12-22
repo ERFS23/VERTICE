@@ -229,7 +229,7 @@
   X.css(`
 .sv-tools{margin-bottom:6px; align-items:flex-start}
 .sv-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:14px}
-.sv-card{padding:18px; display:flex; flex-direction:column; gap:10px; box-shadow:inset 0 3px 0 var(--pc, var(--amber)); min-width:0}
+.sv-card{padding:18px; display:flex; flex-direction:column; gap:10px; min-width:0}
 .sv-card h3{margin:0; font-size:19px; line-height:1.25; overflow-wrap:anywhere}
 .sv-top{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink2)}
 .sv-top .faint{margin-left:auto}

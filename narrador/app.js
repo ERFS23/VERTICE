@@ -24,7 +24,7 @@
     check: '<path d="M20 6 9 17l-5-5"/>',
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-    spark: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
+    spark: '<path d="M4 6h16"/><path d="M4 11h9"/><path d="M4 16h5"/><path d="m19.8 10.7-6.9 6.9-.9 3.4 3.4-.9 6.9-6.9a1.77 1.77 0 0 0-2.5-2.5Z"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>',
     pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
@@ -45,6 +45,9 @@
     layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
     brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/>',
     minus: '<path d="M5 12h14"/>',
+    menu: '<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
+    share: '<path d="M12 15V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+    ajustes: '<path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>',
     flip: '<path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/>'
   };
   IC.virais = IC.trend;
@@ -275,7 +278,10 @@
     el.className = 'toast ' + (kind || 'good');
     el.innerHTML = ic(kind === 'bad' || kind === 'warn' ? 'alert' : 'check') + '<span></span>';
     el.querySelector('span').textContent = msg;
-    $('#toasts').appendChild(el);
+    const cx = $('#toasts');
+    if (window.innerWidth <= 860) while (cx.firstChild) cx.firstChild.remove(); // no celular dois avisos empilhados cobriam o conteúdo
+    el.addEventListener('click', () => el.remove());
+    cx.appendChild(el);
     setTimeout(() => el.remove(), kind === 'bad' ? 7000 : 3600);
   }
   function copy(text, label) {
@@ -322,7 +328,7 @@
       else math = `Prazo encerrado com ${E.fmtN(falta)} a menos. Redefina a meta no Perfil.`;
     }
     return `<div class="sprint">
-      <div class="who"><div class="avatar">${esc(initials())}</div><div style="min-width:0"><div class="h">${esc(p.handle || p.nome || 'Seu perfil')}</div><div class="eyebrow" style="letter-spacing:.08em">${meta ? 'Sprint de seguidores' : 'Perfil'}</div></div></div>
+      <div class="who"><div class="avatar">${esc(initials())}</div><div style="min-width:0"><div class="h">${esc(p.handle || p.nome || 'Seu perfil')}</div><div class="eyebrow">${meta ? 'Sprint de seguidores' : 'Perfil'}</div></div></div>
       ${meta ? `<div class="bar"><i style="width:${Math.min(100, seg / meta * 100).toFixed(1)}%"></i></div>
       <div class="nums"><span>${E.fmtN(seg)}</span><span>${E.fmtN(meta)}</span></div>
       <div class="math">${esc(math)}</div>` : `<div class="math" style="margin-top:10px">Defina uma meta de seguidores no Perfil pra ver a conta do sprint.</div>`}
@@ -340,8 +346,18 @@
       <div class="brand"><div class="brand-mark">${SAW}</div><div class="brand-name">Narrador<small>de impacto</small></div></div>
       <nav class="nav" aria-label="Seções">${nav}</nav>
       <div class="side-foot">${sprintHTML()}<div class="status-row">${statusTags()}</div></div>`;
-    $('#topbar').innerHTML = `<div class="brand-mark">${SAW}</div><div class="brand-name">Narrador<small>de impacto</small></div><div class="grow"></div><div class="avatar" title="${esc(st.profile.handle)}">${esc(initials())}</div>`;
-    $('#tabbar').innerHTML = VIEWS.map(([id, nome]) => `<button type="button" data-a="nav" data-v="${id}" ${ui.view === id ? 'aria-current="page"' : ''}>${ic(id)}<span>${nome}</span></button>`).join('');
+    $('#topbar').innerHTML = `<div class="brand-mark">${SAW}</div><div class="brand-name">Narrador<small>de impacto</small></div><div class="grow"></div><button type="button" class="perfil-bt" data-a="nav" data-v="perfil" aria-label="Abrir o seu perfil"><span class="avatar">${esc(initials())}</span></button>`;
+const tab = (id, nome) => `<button type="button" data-a="nav" data-v="${id}" ${ui.view === id ? 'aria-current="page"' : ''}>${ic(id)}<span>${nome}</span></button>`;
+    const abas = VIEWS.filter(v => ABAS.includes(v[0]));
+    $('#tabbar').innerHTML = abas.map(v => tab(v[0], v[1])).join('') + `<button type="button" data-a="menu" aria-haspopup="dialog" ${abas.some(v => v[0] === ui.view) ? '' : 'aria-current="page"'}>${ic('menu')}<span>Mais</span></button>`;
+  }
+
+  // no celular: 4 telas fixas na barra e o resto na janela "Mais" (com a meta e o estado do salvamento, que só existiam no computador)
+  const ABAS = ['estudio', 'ideias', 'semana', 'agente'];
+  function menuHTML() {
+    const c = counts();
+    return sheetHead('Mais') + `<div class="sheet-b"><nav class="menu" aria-label="Outras seções">${VIEWS.filter(v => !ABAS.includes(v[0])).map(([id, nome]) => `<button type="button" data-a="menu-ir" data-v="${id}" ${ui.view === id ? 'aria-current="page"' : ''}>${ic(id)}<span>${nome}</span>${c[id] != null ? `<span class="count">${c[id]}</span>` : ''}</button>`).join('')}</nav>
+      <div class="menu-foot">${sprintHTML()}<div class="status-row">${statusTags()}</div></div></div>`;
   }
 
   function render() {
@@ -355,8 +371,28 @@
     if (xv && typeof xv.mount === 'function') { try { xv.mount(m); } catch (e) { console.error(e); } }
     renderModal();
   }
-  function go(v) {
+  /* ---------- botão voltar do aparelho ----------
+     Fecha a janela aberta ou volta pra tela anterior, em vez de sair do app. */
+  const hist = {
+    na: null, // último estado conhecido
+    poe(tipo, novo) { this.na = novo; try { history[tipo](novo, ''); } catch (e) { } },
+    tela(v) { if (!this.na || this.na.v !== v || this.na.janela) this.poe('pushState', { v }); },
+    janela() { if (!this.na || !this.na.janela) this.poe('pushState', { v: ui.view, janela: true }); },
+    volta(e) {
+      const saiu = this.na, est = e.state;
+      if (!est || !viewOk(est.v)) return;
+      this.na = est;
+      if (ui.modal) { if (est.janela) return; closeModal(); if (est.v === ui.view) return; }
+      if (est.v !== ui.view) return go(est.v, true);
+      if (saiu && saiu.janela) { try { history.back(); } catch (er) { } } // a janela já tinha sido fechada no X: este passo não mostraria nada
+    }
+  };
+  hist.poe('replaceState', { v: ui.view });
+  window.addEventListener('popstate', e => hist.volta(e));
+
+  function go(v, doVoltar) {
     ui.view = v;
+    if (!doVoltar) hist.tela(v);
     try { localStorage.setItem('ndi:view', v); } catch (e) { }
     render();
     window.scrollTo(0, 0);
@@ -712,14 +748,14 @@
     if (emChat()) return chatBarHTML();
     const G = ui.gen;
     const busy = G.status === 'thinking' || G.status === 'streaming';
-    if (busy) return `<span class="tag amber">${ic('spark', 'sm')} ${G.status === 'thinking' ? 'Claude está pensando' : 'Escrevendo'}</span><span class="grow"></span><button class="btn sm" data-a="parar">${ic('stop', 'sm')} Parar</button>`;
+    if (busy) return `<span class="tag amber">${ic('spark', 'sm')} ${G.status === 'thinking' ? 'Lendo o seu perfil' : 'Escrevendo'}</span><span class="grow"></span><button class="btn sm" data-a="parar">${ic('stop', 'sm')} Parar</button>`;
     if (!G.raw) return `<span class="faint" style="font-size:13.5px">O roteiro aparece aqui.</span>`;
     if (G.editing) return `<span class="tag amber">${ic('edit', 'sm')} Editando</span><span class="grow"></span><button class="btn sm ghost" data-a="cancelar-edicao">${ic('x', 'sm')} Cancelar</button><button class="btn sm primary" data-a="salvar-edicao">${ic('check', 'sm')} Salvar edição</button>`;
     const s = G.scriptId ? scriptById(G.scriptId) : null;
     // botão Salvar (banco Salvos), vem do ig-salvos.js; no exemplo ainda não há roteiro seu, mas o botão aparece e explica ao tocar
     const SV = !X.salvos ? null : s && !G.exemplo ? X.salvos.botao(s.id) : { txt: 'Salvar', cls: '', icone: 'salvos', dica: 'Gere um roteiro pra poder salvar' };
     return `${G.exemplo ? '<span class="tag amber">Exemplo de entrega perfeita</span>' : s ? `<span class="tag good">${ic('check', 'sm')} Rascunho na Biblioteca</span>` : ''}
-      <span class="grow"></span>
+      <span class="grow"></span><div class="out-acts">
       ${s && !G.exemplo ? `<button class="btn sm primary" data-a="registrar-desempenho">${ic('trend', 'sm')} Registrar desempenho</button>` : ''}
       ${ui.studio.mode === 'juntos' && ui.juntos.msgs.length ? `<button class="btn sm" data-a="jt-voltar">${ic('chev', 'sm')} Voltar à conversa</button>` : ''}
       ${!G.exemplo ? `<button class="btn sm" data-a="editar-roteiro">${ic('edit', 'sm')} Editar</button>` : ''}
@@ -728,7 +764,8 @@
       <button class="btn sm" data-a="copiar-tudo">${ic('copy', 'sm')} Tudo</button>
       ${SV ? `<button class="btn sm ${SV.cls}" data-a="salvar-estudio" title="${esc(SV.dica)}">${ic(SV.icone, 'sm')} ${SV.txt}</button>` : ''}
       ${typeof X.abrirFerramenta === 'function' ? `<button class="btn sm" data-a="virar-carrossel">${ic('carrossel', 'sm')} Virar carrossel</button>` : ''}
-      ${!G.exemplo && G.kind !== 'ideia' && ui.ai === 'on' ? `<button class="btn sm" data-a="abrir-ajuste">${ic('spark', 'sm')} Ajustar com IA</button>` : ''}`;
+      ${!G.exemplo && G.kind !== 'ideia' && ui.ai === 'on' ? `<button class="btn sm" data-a="abrir-ajuste">${ic('spark', 'sm')} Ajustar com IA</button>` : ''}
+      ${navigator.share ? `<button class="btn sm" data-a="enviar-roteiro">${ic('share', 'sm')} Enviar</button>` : ''}</div>`;
   }
 
   function renderOut() {
@@ -747,7 +784,7 @@
         <div class="eyebrow">Take ${pad2(takeNum())} · ${G.kind === 'revisar' ? 'revisão' : G.kind === 'ajuste' ? 'ajuste' : 'roteiro'}</div>
         <div class="tcbig" id="gen-elapsed">${pad2(Math.floor(s / 60))}:${pad2(s % 60)}</div>
         <div class="scan"></div>
-        <div class="tip" id="gen-tip">Claude lê o DNA do perfil, o banco e as lições antes de escrever. No modo Máxima isso leva de 20 segundos a 2 minutos.</div>
+        <div class="tip" id="gen-tip">O app lê o DNA do perfil, o banco e as lições antes de escrever. No modo Máxima isso leva de 20 segundos a 2 minutos.</div>
       </div>`;
       return;
     }
@@ -778,7 +815,7 @@
       const podeCorrigir = opt.where === 'out' && !streaming && !ui.gen.exemplo && ui.gen.scriptId && ui.ai === 'on';
       parts.push(`${probs.length ? `<div class="fixbox"><div class="fixbox-h">${ic('alert', 'sm')}<b>${probs.length} ponto${probs.length > 1 ? 's' : ''} pra ajustar</b>${podeCorrigir ? `<button class="btn sm primary" data-a="corrigir-tudo">${ic('spark', 'sm')} Corrigir ${probs.length > 1 ? 'todos' : ''} com IA</button>` : ''}</div>
         <ul class="fixlist">${probs.map(c => `<li class="${c.nivel}"><b>${esc(c.txt)}</b>${c.fix ? `<span>Como resolver: ${hl(c.fix)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-        <div class="checks">${oks.map(c => `<span class="tag good">${ic('check', 'sm')}${esc(c.txt)}</span>`).join('')}</div>`);
+        ${oks.length ? `<details class="checks-d"><summary>${ic('check', 'sm')} ${oks.length} conferência${oks.length > 1 ? 's' : ''} aprovada${oks.length > 1 ? 's' : ''}${ic('chev', 'sm chev2')}</summary><div class="checks">${oks.map(c => `<span class="tag good">${ic('check', 'sm')}${esc(c.txt)}</span>`).join('')}</div></details>` : ''}`);
     }
     // hero
     const f1 = E.linhas(P.ATO1).map(l => E.fala(l).texto)[0] || '';
@@ -947,8 +984,33 @@
     } finally {
       if (ui.gen.ctl === ctl) { ui.gen.ctl = null; stopTimer(); }
       renderOut(); renderSlate(); renderChrome();
+      // o formulário acima pode mudar de altura no fim: no celular mantém o começo do roteiro encostado no topo
+      const o = $('#out'); if (o && window.innerWidth <= 860 && Math.abs(o.getBoundingClientRect().top) < 260) o.scrollIntoView({ block: 'start' });
     }
   }
+
+  /* ---------- rascunho do Estúdio ----------
+     O celular descarta a aba em segundo plano: o que estava digitado volta ao abrir de novo. Sai quando o roteiro fica pronto. */
+  const RASC = 'ndi:rascunho', RCAMPOS = ['temaId', 'formatoId', 'ganchoModo', 'ganchoId', 'ganchoTexto', 'ganchoTravado', 'assunto', 'colchetes', 'fato', 'fonte', 'ancora', 'proximo', 'obs', 'stories', 'objetivo'];
+  let rascT = 0;
+  function guardarRascunho() {
+    clearTimeout(rascT); rascT = 0;
+    const sd = ui.studio, tem = ['assunto', 'ganchoTexto', 'fato', 'fonte', 'obs', 'ancora', 'proximo'].some(k => String(sd[k] || '').trim());
+    try { if (tem) localStorage.setItem(RASC, JSON.stringify(Object.fromEntries(RCAMPOS.map(k => [k, sd[k]])))); else localStorage.removeItem(RASC); } catch (e) { }
+  }
+  const rascunhar = () => { clearTimeout(rascT); rascT = setTimeout(guardarRascunho, 600); };
+  function soltarRascunho() { clearTimeout(rascT); rascT = 0; try { localStorage.removeItem(RASC); } catch (e) { } }
+  function abrirRascunho() {
+    try {
+      const r = JSON.parse(localStorage.getItem(RASC) || 'null'); if (!r || typeof r !== 'object') return false;
+      if (r.ganchoId && !E.gancho(r.ganchoId)) { r.ganchoId = null; r.ganchoModo = 'meu'; }
+      if (r.formatoId && !E.formato(r.formatoId)) r.formatoId = null;
+      if (r.temaId && !E.tema(r.temaId)) r.temaId = null;
+      RCAMPOS.forEach(k => { if (r[k] != null && typeof r[k] === typeof (k.endsWith('Id') ? r[k] : ui.studio[k])) ui.studio[k] = r[k]; });
+      return true;
+    } catch (e) { return false; }
+  }
+  window.addEventListener('pagehide', () => { if (rascT) guardarRascunho(); });
 
   function ctxDoStudio(sd) {
     const banco = sd.ganchoModo === 'banco' && sd.ganchoId;
@@ -987,7 +1049,7 @@
         if (v) { v.modelado = true; v.scriptIds = (v.scriptIds || []).concat(s.id); v.updatedAt = Date.now(); Store.saveViral(v); }
         sd.modelo = null;
       }
-      sd.why = '';
+      sd.why = ''; soltarRascunho();
       toast('Roteiro salvo na Biblioteca como rascunho.');
     });
   }
@@ -2096,13 +2158,16 @@ Responda só com JSON: {"partes": [{"inicio": 0.0, "fim": 3.5, "fala": "", "visu
     const root = $('#overlay-root');
     const M = ui.modal;
     const prevBody = root.querySelector('.sheet-b');
+    if (M && M !== lastModal && window.innerWidth <= 860) document.querySelectorAll('#toasts .good').forEach(t => t.remove()); // aviso antigo não cobre a janela nova
     const keep = M && M === lastModal && prevBody ? prevBody.scrollTop : 0;
     lastModal = M;
     if (!M) { root.innerHTML = ''; document.body.style.overflow = ''; return; }
     document.body.style.overflow = 'hidden';
+    hist.janela();
     let html = '';
     const xm = X.modals[M.type];
     if (xm) { try { html = xm(M); } catch (e) { console.error(e); html = sheetHead('Erro') + '<div class="sheet-b"><div class="empty">Não deu pra abrir esta janela. Feche e tente de novo.</div></div>'; } }
+    else if (M.type === 'menu') html = menuHTML();
     else if (M.type === 'picker') html = pickerHTML(M);
     else if (M.type === 'script') html = scriptHTML(M);
     else if (M.type === 'registrar') html = registrarHTML(M);
@@ -2118,7 +2183,7 @@ Responda só com JSON: {"partes": [{"inicio": 0.0, "fim": 3.5, "fala": "", "visu
     const f = !keep && root.querySelector('[data-autofocus]'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
     if (M.type === 'prompter') startPrompter();
   }
-  function closeModal() { stopPrompter(); ditarStop(); ui.modal = null; renderModal(); }
+  function closeModal() { stopPrompter(); apagar(); ditarStop(); ui.modal = null; renderModal(); }
   const sheetHead = (title, extra) => `<div class="sheet-h"><h2>${title}</h2>${extra || ''}<button class="btn sm icon-btn ghost" data-a="fechar" aria-label="Fechar">${ic('x')}</button></div>`;
 
   function pickerHTML(M) {
@@ -2276,7 +2341,7 @@ Responda só com JSON: {"partes": [{"inicio": 0.0, "fim": 3.5, "fala": "", "visu
       <div class="pclock" aria-live="off"><b id="p-clock">${fmtT(M.elapsed)}</b><span> / ${fmtT(M.dur)}</span></div>
       <div class="pcount" id="p-count">${M.count > 0 ? Math.ceil(M.count) : ''}</div>
       <div class="scroller" id="p-scroll" data-a="p-tap" title="Toque no texto pra pausar ou continuar"><div class="inner">${body}</div></div>
-      <div class="ctl"><button class="btn" data-a="p-play">${ic(rolando ? 'pause' : 'play', 'sm')} ${M.count > 0 ? 'Cancelar' : M.playing ? 'Pausar' : 'Rolar'}</button>
+      <div class="ctl ${M.aj ? 'aj' : ''}"><button class="btn" data-a="p-play">${ic(rolando ? 'pause' : 'play', 'sm')} ${M.count > 0 ? 'Cancelar' : M.playing ? 'Pausar' : 'Rolar'}</button>
       <div class="seg" role="group" aria-label="Modo de rolagem"><button type="button" data-a="p-auto" data-v="1" aria-pressed="${M.auto}" title="Rola sozinho e termina na duração estimada do roteiro">Pelo tempo</button><button type="button" data-a="p-auto" data-v="0" aria-pressed="${!M.auto}" title="Velocidade fixa">Manual</button></div>
       <div class="ppresets" role="group" aria-label="Velocidade">${(M.auto ? [50, 75, 100, 125, 150] : [20, 35, 50, 75, 100]).map(v => `<button type="button" data-a="p-preset" data-v="${v}" aria-pressed="${(M.auto ? M.fator : M.speed) === v}">${M.auto ? v + '%' : v}</button>`).join('')}</div>
       <div class="pspeed"><button class="btn icon-btn" data-a="p-vel" data-d="-5" aria-label="Mais devagar">${ic('minus', 'sm')}</button>
@@ -2284,10 +2349,16 @@ Responda só com JSON: {"partes": [{"inicio": 0.0, "fim": 3.5, "fala": "", "visu
       <button class="btn icon-btn" data-a="p-vel" data-d="5" aria-label="Mais rápido">${ic('plus', 'sm')}</button></div>
       <button class="btn" data-a="p-contagem" aria-pressed="${M.contagem}" title="Contagem 3-2-1 antes de rolar">${M.contagem ? 'Contagem: sim' : 'Contagem: não'}</button>
       <button class="btn icon-btn" data-a="p-size" data-d="-4" aria-label="Diminuir letra">${ic('minus', 'sm')}</button><button class="btn icon-btn" data-a="p-size" data-d="4" aria-label="Aumentar letra">${ic('plus', 'sm')}</button>
-      <button class="btn" data-a="p-mirror">${ic('flip', 'sm')} Espelhar</button><button class="btn" data-a="p-top">Do início</button><button class="btn" data-a="fechar">${ic('x', 'sm')} Sair</button></div></div>`;
+      <button class="btn" data-a="p-mirror">${ic('flip', 'sm')} Espelhar</button><button class="btn" data-a="p-top">Do início</button><button class="btn p-aj" data-a="p-aj" aria-expanded="${!!M.aj}">${ic('ajustes', 'sm')} ${M.aj ? 'Menos ajustes' : 'Ajustes'}</button><button class="btn" data-a="fechar">${ic('x', 'sm')} Sair</button></div></div>`;
   }
+  // tela sempre acesa enquanto grava (onde o navegador permite)
+  let luz = null;
+  async function acender() { try { if (!luz && navigator.wakeLock) { luz = await navigator.wakeLock.request('screen'); luz.addEventListener('release', () => { luz = null; }); if (!ui.modal || ui.modal.type !== 'prompter') apagar(); } } catch (e) { luz = null; } }
+  function apagar() { const l = luz; luz = null; if (l) l.release().catch(() => { }); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ui.modal && ui.modal.type === 'prompter') acender(); });
+
   function startPrompter() {
-    stopPrompter();
+    stopPrompter(); acender();
     const tick = t => {
       const M = ui.modal; if (!M || M.type !== 'prompter') return;
       const el = $('#p-scroll');
@@ -2441,6 +2512,14 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
     closeModal(); renderSlate();
   };
   A.fechar = () => closeModal();
+  A.menu = () => { ui.modal = { type: 'menu' }; renderModal(); };
+  A['menu-ir'] = el => { const v = el.dataset.v; closeModal(); go(v); };
+  // folha de compartilhar do aparelho (WhatsApp, Notas, e-mail…); sem ela, copia
+  A['enviar-roteiro'] = async () => {
+    const txt = toPlain(ui.gen.raw), P = E.parse(ui.gen.raw);
+    try { await navigator.share({ title: (P.TARJA || 'Roteiro').trim(), text: txt }); }
+    catch (e) { if (!e || e.name !== 'AbortError') copy(txt, 'Roteiro'); }
+  };
   A['overlay-bg'] = (el, e) => { if (e.target === el) closeModal(); };
   A.tier = el => { ui.studio.tier = el.dataset.t; try { localStorage.setItem('ndi:tier', ui.studio.tier); } catch (e) { } renderSlate(); };
   A.surpresa = () => {
@@ -2782,6 +2861,7 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
   A['ditar-ler'] = () => ditarLer();
   A['ditar-aplicar'] = () => ditarAplicar();
   A['p-size'] = el => { ui.modal.size = Math.max(20, Math.min(90, ui.modal.size + Number(el.dataset.d))); try { localStorage.setItem('ndi:psize', ui.modal.size); } catch (e) { } const p = $('#p-scroll'); if (p) ui.modal.pos = p.scrollTop; renderModal(); };
+  A['p-aj'] = () => { ui.modal.aj = !ui.modal.aj; const p = $('#p-scroll'); if (p) ui.modal.pos = p.scrollTop; renderModal(); };
   A['p-mirror'] = () => { ui.modal.mirror = !ui.modal.mirror; const p = $('#p-scroll'); if (p) ui.modal.pos = p.scrollTop; renderModal(); };
   A['p-top'] = () => { const M = ui.modal; M.pos = 0; M.elapsed = 0; M.count = 0; M.playing = false; renderModal(); };
 
@@ -2862,6 +2942,7 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
   Object.keys(X.actions).forEach(k => { if (!A[k] && typeof X.actions[k] === 'function') A[k] = X.actions[k]; });
 
   document.addEventListener('click', e => {
+    const intro = e.target.closest('.vh p'); if (intro) intro.classList.toggle('aberto'); // no celular a abertura vem em 2 linhas
     const el = e.target.closest('[data-a]');
     if (!el) return;
     const a = el.dataset.a;
@@ -2882,7 +2963,8 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
       clearTimeout(saveTimer); saveTimer = setTimeout(renderChrome, 300);
       return;
     }
-    if (b.startsWith('s.')) { sd[b.slice(2)] = val; updateGate(); return; }
+    if (b.startsWith('s.')) { sd[b.slice(2)] = val; rascunhar(); updateGate(); return; }
+    if (b.startsWith('col.')) rascunhar();
     if (b.startsWith('col.')) {
       sd.colchetes[Number(b.slice(4))] = val; updateGate();
       const q = document.querySelector('.pick .q'); if (q && sd.ganchoId) q.textContent = '“' + E.textoGancho(E.gancho(sd.ganchoId), sd.colchetes) + '”';
@@ -2959,8 +3041,10 @@ Responda só com JSON: {"videos":[{"id":"...","referencia":"...","metricas":{"vi
 
   /* ---------- boot ---------- */
   (function boot() {
+    if (!document.documentElement.lang) document.documentElement.lang = 'pt-BR';
     const s = E.sugerir(st, 7);
     Object.assign(ui.studio, { formatoId: s.formatoId, inspiracao: s.ganchoId || null, why: '' });
+    abrirRascunho();
     render();
     Store.init().then(() => {
       if (!ui.studio.formatoId) { const s2 = E.sugerir(st, 11); Object.assign(ui.studio, { formatoId: s2.formatoId, inspiracao: s2.ganchoId || null }); }

@@ -253,7 +253,7 @@
 .kg-vth span{font-size:16px}
 .kg-vtx{display:flex; flex-direction:column; min-width:0}
 .kg-vtx b{font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.kg-vtx small{font-size:11.5px; color:var(--ink3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}`);
+.kg-vtx small{font-size:12.5px; color:var(--ink3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}`);
   const CONF_NOME = { alta: 'confiança alta', media: 'confiança média', baixa: 'confiança baixa' };
   const frase = s => String(s || '').trim().replace(/[\s.;:]+$/, '');
   const junta = arr => arr.map(frase).filter(Boolean).join('. ');

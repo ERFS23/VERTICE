@@ -493,7 +493,7 @@ Responda só com JSON: {"ideias": [{"i": 1, "resumo": "", "gancho": "", "formato
   });
 
   X.css(`
-.id-add{padding:18px; display:flex; flex-direction:column; gap:12px; max-width:980px; margin-bottom:18px; border-style:dashed; border-color:var(--line2); transition:border-color .15s, background .15s}
+.id-add{padding:18px; display:flex; flex-direction:column; gap:12px; max-width:980px; margin-bottom:18px; border-color:var(--line2); transition:border-color .15s, background .15s}
 .id-add.arrasta{border-color:var(--amber); background:var(--amber-soft)}
 .id-add textarea{min-height:92px}
 .id-lote{padding:14px 16px; max-width:980px; margin-bottom:18px; display:flex; flex-direction:column; gap:8px; border-color:var(--amber-line); background:var(--amber-soft)}
@@ -501,8 +501,7 @@ Responda só com JSON: {"ideias": [{"i": 1, "resumo": "", "gancho": "", "formato
 .id-tools{margin:6px 0 4px; align-items:center; gap:10px}
 .id-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(310px,1fr)); gap:14px}
 .id-card{padding:18px; display:flex; flex-direction:column; gap:10px; min-width:0}
-.id-card.estudio{box-shadow:inset 0 3px 0 var(--amber-line)}
-.id-card.gerada{box-shadow:inset 0 3px 0 var(--good)}
+.id-card.estudio{border-color:var(--amber-line)}
 .id-card.descartada{opacity:.65}
 .id-card h3{margin:0; font-size:19px; line-height:1.25; overflow-wrap:anywhere}
 .id-top{display:flex; align-items:center; gap:8px; font-size:12.5px}

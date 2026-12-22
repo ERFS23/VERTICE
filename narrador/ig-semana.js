@@ -273,7 +273,7 @@
 .wk.top .kit-in{position:static}
 .wk-board{min-width:0; display:flex; flex-direction:column; gap:16px}
 .wk-head{padding:18px; display:flex; flex-direction:column; gap:10px}
-.wk-head h3{margin:0; font-family:var(--f-disp); font-weight:800; font-size:22px; text-transform:uppercase; letter-spacing:.03em; line-height:1.05; overflow-wrap:anywhere}
+.wk-head h3{margin:0; font-family:var(--f-disp); font-weight:800; font-size:22px; line-height:1.05; overflow-wrap:anywhere}
 .wk-head p{margin:0; font-size:14px; line-height:1.5; color:var(--ink2); overflow-wrap:anywhere}
 .wk-head p b{color:var(--ink)}
 .wk-head .kit-row > .eyebrow.grow{min-width:min(100%,240px)}
@@ -281,7 +281,7 @@
 .wk-card{min-width:0; padding:16px; display:flex; flex-direction:column; gap:9px; border-radius:16px}
 .wk-card.feito{opacity:.72}
 .wk-card .top{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
-.wk-card .dia{font-family:var(--f-mono); font-size:12px; color:var(--amber-text); letter-spacing:.06em; text-transform:uppercase}
+.wk-card .dia{font-size:13px; color:var(--amber-text); font-weight:600}
 .wk-card h4{margin:0; font-size:15.5px; line-height:1.3; overflow-wrap:anywhere}
 .wk-card p{margin:0; font-size:13.5px; line-height:1.5; color:var(--ink2); overflow-wrap:anywhere}
 .wk-card p b{color:var(--ink); font-weight:600}
@@ -289,7 +289,7 @@
 .wk-card .acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px}
 .wk-pdot{width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--ink3); flex-shrink:0}
 .wk-empty{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px}
-.wk-empty div{border:1px dashed var(--line2); border-radius:10px; padding:10px 6px; text-align:center; font-family:var(--f-mono); font-size:11px; color:var(--ink3)}
+.wk-empty div{border:1px solid var(--line2); border-radius:10px; padding:10px 6px; text-align:center; font-family:var(--f-mono); font-size:12.5px; color:var(--ink3)}
 .wk-hist .rec-row{grid-template-columns:minmax(0,1fr) auto}
 .wk-hist .rec-row button.lnk{all:unset; cursor:pointer; min-width:0; overflow-wrap:anywhere}
 .wk-hist .rec-row button.lnk:hover{color:var(--amber-text)}

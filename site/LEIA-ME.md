@@ -8,7 +8,7 @@ narrador/        o app (igual ao artefato do claude.ai)
 site/shim.js     faz o app achar a IA, o download e o login aqui em vez do claude.ai
 site/build.mjs   monta public/ (o que a Vercel serve)
 api/entrar.mjs   login por senha (cookie assinado)
-api/ia.mjs       ponte com a API da Anthropic, em fluxo; a chave fica só aqui
+api/ia.mjs       ponte com a API da Anthropic (ou da Groq), em fluxo; a chave fica só aqui
 vercel.json      build, tempo máximo da IA (300 s) e cabeçalhos
 ```
 
@@ -16,13 +16,20 @@ vercel.json      build, tempo máximo da IA (300 s) e cabeçalhos
 
 | Nome | Para quê |
 |---|---|
-| `ANTHROPIC_API_KEY` | chave da API (console.anthropic.com). O gasto sai do saldo de API dessa conta. |
+| `ANTHROPIC_API_KEY` | chave da API (console.anthropic.com). O gasto sai do saldo de API dessa conta. Se existir, tem prioridade sobre a da Groq. |
+| `GROQ_API_KEY` | alternativa à de cima (console.groq.com). Basta uma das duas. |
+| `GROQ_MODELO_MAXIMO`, `GROQ_MODELO_PADRAO`, `GROQ_MODELO_RAPIDO`, `GROQ_MODELO_VISAO` (opcionais) | trocam os modelos da Groq usados em cada nível. |
 | `APP_PASSWORD` | senha de entrada. Sem ela ninguém entra. Trocar a senha desconecta todo mundo. |
 | `MODELO_MAXIMO` (opcional) | modelo do botão **Máxima**. Padrão `claude-opus-5-5`. |
 | `MODELO_PADRAO` (opcional) | modelo usado nas tarefas normais. Padrão `claude-sonnet-5-5`. |
 | `MODELO_RAPIDO` (opcional) | modelo das tarefas leves. Padrão `claude-haiku-5-5`. |
 
 Depois de mudar variável, faça um novo deploy (Deployments → ⋯ → Redeploy).
+
+## No celular
+
+`site/manifest.webmanifest` e `site/icones/` deixam o site instalável: no iPhone, Compartilhar → Adicionar à Tela de Início;
+no Android, menu ⋮ → Adicionar à tela inicial. Abre em tela cheia, com ícone próprio.
 
 ## Rodar no computador
 
