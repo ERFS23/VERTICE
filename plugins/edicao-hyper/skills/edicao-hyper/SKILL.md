@@ -30,7 +30,7 @@ A primeira execução prepara recorte e cabeça (cerca de 5 s por segundo de ví
 O final leva uns 4 s por segundo de vídeo em 4 núcleos.
 
 ## @ do perfil
-Padrão: `@serranoconteudo` (é o do YouTube dele; confirmar uma vez se o do Instagram é igual).
+Sempre `@serranoconteudo` (confirmado por ele; não perguntar de novo).
 Todo vídeo leva `"handle"` discreto na raiz do spec e fecho `{"type": "handle", "outro": true}`.
 
 ## Biblioteca de B-rolls e elementos
